@@ -1,0 +1,29 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "types": ["node", "chrome"]
+  },
+  "include": [
+    "packages/*/src",
+    "packages/*/test",
+    "apps/extension/src",
+    "apps/extension/entrypoints",
+    "apps/extension/test",
+    "apps/extension/.wxt/wxt.d.ts",
+    "apps/extension/wxt.config.ts",
+    "tests",
+    "*.ts"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "name": "@openparty/extension",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "prepare:wxt": "wxt prepare",
+    "dev": "wxt",
+    "build": "wxt build -b chrome --mv3",
+    "build:safari": "wxt build -b safari --mv3"
+  },
+  "dependencies": {
+    "@openparty/p2p": "*",
+    "@openparty/protocol": "*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "wxt": "^0.21.5"
+  }
+}
