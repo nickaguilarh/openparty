@@ -1,6 +1,6 @@
 import { encodeMessage, type Message, type Profile } from '@openparty/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { nextQuality, Party, type PeerId, positionAt, Transport } from '../src/index.ts';
+import { Call, nextQuality, Party, type PeerId, positionAt, Transport } from '../src/index.ts';
 
 /** An in-memory network where any pair of peers can be connected or cut. */
 class Network {
@@ -60,8 +60,13 @@ class FakeTransport extends Transport {
       }
     }
   }
-  share() {}
-  unshare() {}
+  shared: string[] = [];
+  share(stream: MediaStream, peer: PeerId) {
+    this.shared.push(`${stream.id}>${peer}`);
+  }
+  unshare(stream: MediaStream, peer: PeerId) {
+    this.shared = this.shared.filter((entry) => entry !== `${stream.id}>${peer}`);
+  }
   connection() {
     return undefined;
   }
@@ -293,5 +298,71 @@ describe('call quality', () => {
     expect(nextQuality(3, 0.2, 0)).toBe(3);
     expect(nextQuality(2, 0, 1)).toBe(2);
     expect(nextQuality(2, 0, 4)).toBe(1);
+  });
+});
+
+describe('calls', () => {
+  /** A stand-in for the browser's camera and microphone. */
+  const stubDevices = () => {
+    const tracks: { kind: string; enabled: boolean; stopped: boolean }[] = [];
+    const getUserMedia = async ({ video }: MediaStreamConstraints) => {
+      const kind = video ? 'video' : 'audio';
+      const track = {
+        kind,
+        enabled: true,
+        stopped: false,
+        stop: () => {
+          track.stopped = true;
+        },
+      };
+      tracks.push(track);
+      return {
+        id: kind,
+        getTracks: () => [track],
+        getAudioTracks: () => (video ? [] : [track]),
+        getVideoTracks: () => (video ? [track] : []),
+      };
+    };
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
+    return tracks;
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('sends media only to people in the call, and releases devices on leaving', async () => {
+    const tracks = stubDevices();
+    const { a, b } = await trio();
+    const [callA, callB] = [new Call(a), new Call(b)];
+    await callA.join();
+    await callA.setCamera(true);
+    await settle();
+    expect(network.get('a').shared).toEqual([]);
+    await callB.join();
+    await settle();
+    expect(network.get('a').shared.sort()).toEqual(['audio>b', 'video>b']);
+    callA.setMuted(true);
+    expect(tracks[0]?.enabled).toBe(false);
+    callA.leave();
+    expect(network.get('a').shared).toEqual([]);
+    expect(tracks.slice(0, 2).every((track) => track.stopped)).toBe(true);
+    callA.close();
+    callB.close();
+  });
+
+  it('allows four cameras at once', async () => {
+    const tracks = stubDevices();
+    const a = party('a');
+    const status = { inCall: true, mic: true, camera: true };
+    for (const id of ['b', 'c', 'd', 'e']) {
+      const guest = party(id, 'a');
+      network.connect('a', id);
+      await settle();
+      guest.setCall(status);
+    }
+    await settle();
+    const call = new Call(a);
+    await call.join();
+    await expect(call.setCamera(true)).rejects.toMatchObject({ problem: 'too-many-cameras' });
+    expect(tracks.filter((track) => track.kind === 'video')).toEqual([]);
+    call.close();
   });
 });

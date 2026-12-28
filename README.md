@@ -9,7 +9,7 @@ each other: there are no accounts, no tracking and no OpenParty server.
 | Site                                       | Status                                                                            |
 | ------------------------------------------ | --------------------------------------------------------------------------------- |
 | Pages with a standard video player         | Tested                                                                            |
-| YouTube                                    | Experimental: synced playback worked on the real site, long jumps are unconfirmed |
+| YouTube                                    | Experimental: play, pause and short jumps work on the real site, long jumps are unconfirmed |
 | Netflix, Disney+, Prime Video, Crunchyroll | Experimental: tested only on imitation pages                                      |
 
 Everyone needs their own access to the video. OpenParty never copies or shares the video, and
