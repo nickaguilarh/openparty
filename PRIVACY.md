@@ -1,0 +1,46 @@
+# Privacy
+
+OpenParty has no server, accounts, analytics or ads. Its developers receive nothing.
+
+## Who sees what
+
+| Who                              | What they can see                                                                       |
+| -------------------------------- | --------------------------------------------------------------------------------------- |
+| People in your party             | Your IP address, nickname, picture, color, chat, playback, and your call if you join it |
+| Public relays                    | Your IP address, when you connect, and encrypted connection details                     |
+| STUN server                      | Your IP address                                                                         |
+| Your TURN server, if you add one | Your IP address and encrypted traffic                                                   |
+| The video site                   | What it normally sees, and that something was added to its page                         |
+
+Relays and STUN servers cannot see your nickname, chat, video address or calls. WebRTC encrypts
+all of that between browsers.
+
+## What is stored
+
+- **On your device:** your profile and settings. They are never sent to a cloud account.
+- **In memory only:** other people's profiles and the chat. They disappear when the party ends.
+- **Pictures** are re-encoded before sharing, which removes hidden data such as location.
+
+Each party uses a new random identity, so people cannot link you between parties by ID.
+
+## Services contacted
+
+- **STUN:** `stun.cloudflare.com`, to discover your public address.
+- **Relays:** about five of the public Nostr relays that come with
+  [Trystero](https://github.com/dmotz/trystero), chosen by the party's room.
+
+You can replace both in _Settings_. Manual codes use no relays. OpenParty does not control these
+services, and they have their own privacy rules.
+
+## Permissions
+
+| Permission            | Reason                                                |
+| --------------------- | ----------------------------------------------------- |
+| `activeTab`           | Read the address of the tab where you click the icon  |
+| `scripting`           | Control the video in that tab                         |
+| `storage`             | Keep your profile and settings on your device         |
+| Access to one site    | Requested when you start or join a party on that site |
+| Camera and microphone | Requested by the browser when you join a call         |
+
+The browser may list "all websites" as _optional_, because OpenParty can work on any site you
+choose. It only ever requests the site you are using.

@@ -1,0 +1,64 @@
+# OpenParty
+
+Watch videos in sync with friends, with chat and video calls. Browsers connect directly to
+each other: there are no accounts, no tracking and no OpenParty server.
+
+> **Status: early version.** Tested automatically in Chromium. Safari builds, but has not been
+> tested by hand yet. See [what has been tested](docs/MANUAL_TESTS.md).
+
+| Site                                       | Status                                                                            |
+| ------------------------------------------ | --------------------------------------------------------------------------------- |
+| Pages with a standard video player         | Tested                                                                            |
+| YouTube                                    | Experimental: synced playback worked on the real site, long jumps are unconfirmed |
+| Netflix, Disney+, Prime Video, Crunchyroll | Experimental: tested only on imitation pages                                      |
+
+Everyone needs their own access to the video. OpenParty never copies or shares the video, and
+does not bypass payments, ads, regions or copy protection.
+
+## Install
+
+You need [Node.js](https://nodejs.org) 22.12 or later.
+
+```sh
+npm ci
+npm run build
+```
+
+**Chrome:** open `chrome://extensions`, turn on _Developer mode_, choose _Load unpacked_ and
+select `apps/extension/.output/chrome-mv3`.
+
+**Safari** (needs a Mac with Xcode): run `npm run build:safari` and open the app it prints. In
+Safari's settings, turn on the developer features, allow unsigned extensions and enable
+OpenParty. Safari forgets the unsigned permission each time it quits.
+
+## Use
+
+1. Open a video, click the OpenParty icon and choose **Start a party here**.
+2. Choose a nickname and press **Start party**. A small party window opens; keep it open.
+3. Press **Copy invite** and send it privately.
+4. Friends click the icon, choose **Join a party** and paste the invite.
+
+**Manual codes** connect without public relays. You exchange two codes with each friend: they
+paste yours, and you paste their reply. Each code works once.
+
+## Limits
+
+- Up to 8 people, and 4 cameras at once.
+- Some networks block direct connections. Manual codes do not fix that; a TURN server does, and
+  you can add one under _Settings_.
+- Video calls send your camera to each person separately, which uses a lot of upload bandwidth.
+- Custom players that are not standard web videos may not work.
+
+## Privacy and security
+
+People in your party can see your IP address, because browsers connect directly. Read
+[PRIVACY.md](PRIVACY.md) and the threat model in [SECURITY.md](SECURITY.md).
+
+## Development
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[AGPL-3.0](LICENSE). OpenParty is an independent project, not affiliated with any streaming
+site or other watch-party product.

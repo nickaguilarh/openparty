@@ -16,10 +16,14 @@
   box-sizing: border-box;
 }
 [hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: must win over every layout rule. */
   display: none !important;
 }
 body {
   margin: 0;
+  /* Browsers shrink text on extension pages unless told otherwise. */
+  font-size: 14px;
+  font-family: inherit;
   background: var(--bg);
   color: var(--text);
 }
@@ -57,10 +61,12 @@ p {
 }
 .party form#profile {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 fieldset,
 .card {
+  min-width: 0;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--card);
@@ -82,7 +88,7 @@ label.check {
   align-items: center;
   font-weight: 400;
 }
-input:not([type="checkbox"], [type="file"]),
+input:not([type="checkbox"], [type="file"], [type="radio"], [type="range"]),
 textarea,
 select {
   width: 100%;
@@ -204,16 +210,17 @@ button[aria-pressed="true"] {
 }
 .colors {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin-top: 10px;
 }
 .colors input {
   appearance: none;
-  width: 24px !important;
+  width: 24px;
   height: 24px;
-  padding: 0 !important;
-  border-radius: 50% !important;
-  background: var(--person) !important;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--person);
   cursor: pointer;
 }
 .colors input:checked {
@@ -236,6 +243,7 @@ button[aria-pressed="true"] {
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  align-items: start;
   gap: 8px;
 }
 .tiles li {

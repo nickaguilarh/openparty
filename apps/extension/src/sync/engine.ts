@@ -65,6 +65,7 @@ export class SyncEngine {
   #leading = false;
   /** The person is moving through the video and has not arrived yet. */
   #personSeeking = false;
+  #seekingToMs = Number.NaN;
 
   constructor(
     private readonly adapter: PlayerAdapter,
@@ -119,7 +120,10 @@ export class SyncEngine {
     }
     if (!this.#target) return;
     if (this.#personSeeking) {
-      if (!state.seeking) this.#onPlayerChange();
+      // On a slow connection, tell the others early so everyone loads at the same time.
+      const settled = Math.abs(state.positionMs - this.#seekingToMs) < 1;
+      this.#seekingToMs = state.positionMs;
+      if (!state.seeking || settled) this.#onPlayerChange(true);
       return;
     }
     const jumped = Number.isFinite(state.durationMs) && this.#leftTimeline(state, now);
@@ -173,7 +177,7 @@ export class SyncEngine {
   }
 
   /** Decides whether a change came from the person or from us. */
-  #onPlayerChange(): void {
+  #onPlayerChange(settled = false): void {
     const now = this.now();
     const state = this.adapter.getState();
     this.#reportPresence(state, now);
@@ -186,7 +190,7 @@ export class SyncEngine {
     const live = !Number.isFinite(state.durationMs);
     const left = !live && this.#leftTimeline(state, now);
     // Dragging the time bar causes many jumps. Only the last one matters.
-    if (state.seeking && (left || this.#personSeeking)) {
+    if (!settled && state.seeking && (left || this.#personSeeking)) {
       this.#personSeeking = true;
       return;
     }

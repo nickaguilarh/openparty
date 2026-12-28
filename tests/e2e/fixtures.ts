@@ -115,6 +115,25 @@ export class Person {
     await this.video.waitForLoadState();
   }
 
+  /** Opens the popup page. Headless browsers have no toolbar, so it is told which tab is active. */
+  async openPopup(): Promise<Page> {
+    const active = this.video.url();
+    const popup = await this.context.newPage();
+    await popup.addInitScript((active) => {
+      const query = chrome.tabs.query.bind(chrome.tabs);
+      chrome.tabs.query = (async () =>
+        (await query({})).filter((tab) => tab.url === active)) as typeof chrome.tabs.query;
+    }, active);
+    await popup.goto(`chrome-extension://${this.id}/popup.html`);
+    return popup;
+  }
+
+  tabUrls() {
+    return this.#control.evaluate(async () =>
+      (await chrome.tabs.query({})).map((tab) => tab.pendingUrl || tab.url),
+    );
+  }
+
   state() {
     return this.video.evaluate(() => {
       const video = document.querySelector('video');

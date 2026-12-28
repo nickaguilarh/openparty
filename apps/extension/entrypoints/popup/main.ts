@@ -30,7 +30,8 @@ async function main() {
     join.classList.add('primary');
   } else if (url && tab?.id !== undefined) {
     const site = siteFor(url);
-    $('site').textContent = site.id === 'generic' ? url.hostname : site.name;
+    const name = site.id === 'generic' ? url.hostname : site.name;
+    $('site').textContent = site.status === 'experimental' ? t('siteExperimental', name) : name;
   } else {
     $('site').textContent = t('popupNoVideo');
   }

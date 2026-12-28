@@ -23,7 +23,7 @@ const getVideoId = (url: URL): string | undefined => {
 export const youtube: Site = {
   id: 'youtube',
   name: 'YouTube',
-  status: 'tested',
+  status: 'experimental',
   matches: (url) => isOn(url, 'youtube.com', 'youtu.be', 'youtube-nocookie.com'),
   getVideoId,
   shareUrl: (url) => {

@@ -13,7 +13,7 @@ import { chromium } from '@playwright/test';
 import { FILES, VIDEO_SECONDS } from './files.ts';
 
 /**
- * Prepares a test copy of the extension that already has access to `localhost`, because
+ * Prepares a test copy of the extension that already has access to the tested sites, because
  * automated browsers cannot answer permission prompts, and a long test video.
  */
 export default async function setup() {
@@ -24,7 +24,15 @@ export default async function setup() {
   const manifest = JSON.parse(readFileSync(path, 'utf8'));
   const { publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
   manifest.key = publicKey.export({ type: 'spki', format: 'der' }).toString('base64');
-  manifest.host_permissions = ['http://localhost/*', 'http://127.0.0.1/*'];
+  manifest.host_permissions = [
+    'http://localhost/*',
+    'https://www.youtube.com/*',
+    'https://www.netflix.com/*',
+    'https://www.disneyplus.com/*',
+    'https://www.primevideo.com/*',
+    'https://www.crunchyroll.com/*',
+    'https://static.crunchyroll.com/*',
+  ];
   writeFileSync(path, JSON.stringify(manifest));
 
   const cleanUp = () => rmSync(FILES.extension, { recursive: true, force: true });

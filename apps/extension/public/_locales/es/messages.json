@@ -17,6 +17,14 @@
   "popupNoVideo": {
     "message": "Abre una página con un video para iniciar una fiesta."
   },
+  "siteExperimental": {
+    "message": "$ARG1$ (experimental)",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
   "continueAnyway": {
     "message": "Continuar igual"
   },

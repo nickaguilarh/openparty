@@ -120,6 +120,8 @@ export class VideoTab {
     if (port.name !== PLAYER_PORT || id !== browser.runtime.id) return;
     if (tab?.id !== this.tabId || frameId === undefined) return;
     this.#frames.set(frameId, { port, area: 0 });
+    // The page's script restarted, so it must be told again to take control.
+    if (frameId === this.#active) this.#active = undefined;
     if (frameId === 0) this.showSidebar(this.#sidebar);
     port.onMessage.addListener((raw: unknown) => {
       const message = fromPlayerSchema.safeParse(raw).data;

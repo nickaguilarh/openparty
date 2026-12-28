@@ -178,14 +178,17 @@ describe('SyncEngine', () => {
     expect(local.at(-1)).toMatchObject({ positionMs: 300_000, paused: false });
   });
 
-  it('reports a slow seek once, when it ends', () => {
+  it('reports a slow seek once, without waiting for it to load', () => {
     target(0);
     run(3000);
     player.change({ positionMs: 200_000, seeking: true, stalled: true });
-    player.change({ positionMs: 300_000, seeking: true, stalled: true });
-    run(4000);
     expect(local).toEqual([]);
+    player.change({ positionMs: 300_000, seeking: true, stalled: true });
+    run(1500);
+    expect(local).toHaveLength(1);
+    target(300_000, false, true);
     player.change({ seeking: false });
+    run(1000);
     expect(local).toHaveLength(1);
     expect(local[0]).toMatchObject({ paused: false, positionMs: 300_000 });
   });

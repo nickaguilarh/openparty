@@ -17,6 +17,14 @@
   "popupNoVideo": {
     "message": "Open a page with a video to start a party."
   },
+  "siteExperimental": {
+    "message": "$ARG1$ (experimental)",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
   "continueAnyway": {
     "message": "Continue anyway"
   },

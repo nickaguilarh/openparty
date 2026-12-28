@@ -24,12 +24,15 @@
   },
   "linter": {
     "rules": {
-      "recommended": true,
+      "preset": "recommended",
       "suspicious": {
         "noExplicitAny": "error"
       },
       "security": {
         "noDangerouslySetInnerHtml": "error"
+      },
+      "style": {
+        "noDescendingSpecificity": "off"
       }
     }
   },
