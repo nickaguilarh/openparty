@@ -6,11 +6,11 @@ each other: there are no accounts, no tracking and no OpenParty server.
 > **Status: early version.** Tested automatically in Chromium. Safari builds, but has not been
 > tested by hand yet. See [what has been tested](docs/MANUAL_TESTS.md).
 
-| Site                                       | Status                                                                            |
-| ------------------------------------------ | --------------------------------------------------------------------------------- |
-| Pages with a standard video player         | Tested                                                                            |
+| Site                                       | Status                                                                                      |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| Pages with a standard video player         | Tested                                                                                      |
 | YouTube                                    | Experimental: play, pause and short jumps work on the real site, long jumps are unconfirmed |
-| Netflix, Disney+, Prime Video, Crunchyroll | Experimental: tested only on imitation pages                                      |
+| Netflix, Disney+, Prime Video, Crunchyroll | Experimental: tested only on imitation pages                                                |
 
 Everyone needs their own access to the video. OpenParty never copies or shares the video, and
 does not bypass payments, ads, regions or copy protection.
@@ -60,5 +60,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-[AGPL-3.0](LICENSE). OpenParty is an independent project, not affiliated with any streaming
+[MIT](LICENSE). OpenParty is an independent project, not affiliated with any streaming
 site or other watch-party product.

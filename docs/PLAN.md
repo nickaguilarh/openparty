@@ -35,7 +35,7 @@ Confirmed scope:
 - Clean-room: copy no Teleparty code, assets, text or selectors. Do not open
   `/tmp/teleparty.*` or the installed app while building.
 - No DRM, paywall, ad or region bypass. Every viewer uses their own account.
-- License AGPL-3.0; check dependency licenses.
+- License MIT; check dependency licenses.
 - Git: `git init -b feature/initial-implementation`, so nothing is committed to
   `main`. Load the `commit-pr` skill before committing. One signed commit per phase,
   English messages, no AI attribution. If GPG signing fails, stop and report it.
