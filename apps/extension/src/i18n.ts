@@ -12,4 +12,10 @@ export function translatePage(): void {
   for (const element of document.querySelectorAll<HTMLElement>('[data-i18n]')) {
     element.textContent = t(element.dataset.i18n as MessageKey);
   }
+  // Buttons that only have an icon.
+  for (const element of document.querySelectorAll<HTMLElement>('[data-i18n-label]')) {
+    const label = t(element.dataset.i18nLabel as MessageKey);
+    element.ariaLabel = label;
+    element.title = label;
+  }
 }

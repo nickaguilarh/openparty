@@ -6,7 +6,7 @@ import { makeAvatar } from '../profile/avatar.ts';
 import { COLORS, loadProfile, saveProfile } from '../profile/store.ts';
 import { loadSettings, saveSettings } from '../settings.ts';
 import { $, h } from '../ui/dom.ts';
-import { avatarElement } from '../ui/people.ts';
+import { Row } from '../ui/row.ts';
 import { Controller, type ControllerEvents } from './controller.ts';
 import { VideoTab } from './video-tab.ts';
 
@@ -20,7 +20,7 @@ export const errorMessage = (error: unknown): string =>
 
 const randomColor = (): string => {
   const [value = 0] = crypto.getRandomValues(new Uint8Array(1));
-  return COLORS[value % COLORS.length] ?? '#888888';
+  return COLORS[value % COLORS.length] ?? '#a3b5cc';
 };
 
 /** The first screen: profile, permission and how to connect. */
@@ -34,22 +34,30 @@ export async function runSetup(
   const url = parseWebUrl(launch.tabUrl);
   const saved = await loadProfile();
   let avatar = saved?.avatar;
-  let color = saved?.color ?? randomColor();
+  let color = saved && COLORS.includes(saved.color) ? saved.color : randomColor();
   const nickname = $<HTMLInputElement>('nickname');
   const go = $<HTMLButtonElement>('go');
   const goManual = $<HTMLButtonElement>('go-manual');
 
+  const preview = new Row($('avatar'));
   const drawAvatar = () => {
-    $('avatar').replaceChildren(
-      avatarElement({ name: nickname.value || '?', color, ...(avatar ? { avatar } : {}) }),
-    );
+    const person = {
+      id: 'self',
+      name: nickname.value.trim() || t('you'),
+      color,
+      ...(avatar ? { avatar } : {}),
+      self: true,
+      host: false,
+      duplicateName: false,
+      presence: 'ready' as const,
+    };
+    preview.update([{ person, state: '' }], 2);
     $('avatar-remove').hidden = !avatar;
   };
 
   // Someone may already be typing.
   nickname.value ||= saved?.nickname ?? '';
   nickname.addEventListener('input', drawAvatar);
-  $('colors').ariaLabel = t('color');
   $('colors').replaceChildren(
     ...COLORS.map((value, index) => {
       const input = h('input', {
@@ -59,7 +67,7 @@ export async function runSetup(
         checked: value === color,
         ariaLabel: t('colorNumber', index + 1),
       });
-      input.style.setProperty('--person', value);
+      input.style.setProperty('--c', value);
       input.addEventListener('change', () => {
         color = value;
         drawAvatar();
@@ -87,6 +95,10 @@ export async function runSetup(
   $('join-fields').hidden = !joining;
   goManual.hidden = joining;
   $('manual-hint').hidden = joining;
+  $('setup-title').textContent = t(joining ? 'joinTitle' : 'setupTitle');
+  $('setup-text').textContent = t(
+    joining ? (launch.invite ? 'joinReady' : 'joinText') : 'setupText',
+  );
   go.textContent = t(joining ? 'join' : 'startRelay');
   $<HTMLTextAreaElement>('code').value = launch.invite ?? '';
   const siteText = url

@@ -22,7 +22,7 @@ test('connects through the real public relays @public', async ({ web }) => {
     const invite = await ana.invite();
     const started = Date.now();
     await ben.join(invite);
-    await expect(ben.party.locator('#people li')).toHaveCount(2, { timeout: 45_000 });
+    await expect(ben.party.locator('#people li:not(.empty)')).toHaveCount(2, { timeout: 45_000 });
     console.log(`joined in ${Date.now() - started} ms; contacted: ${[...hosts].join(', ')}`);
     await ben.openSharedVideo();
     await ana.control('play');

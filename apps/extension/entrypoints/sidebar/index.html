@@ -2,29 +2,30 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
     <title>OpenParty</title>
     <link rel="stylesheet" href="../../src/ui/style.css" />
     <script type="module" src="./main.ts"></script>
   </head>
   <body class="sidebar">
-    <button type="button" id="open" class="round" aria-expanded="false" aria-controls="panel">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /></svg>
-      <span id="unread" hidden></span>
-    </button>
-    <section id="panel" hidden>
+    <div id="bubble" class="op bubble">
+      <button type="button" id="open" aria-expanded="false" aria-controls="panel"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg></button>
+      <span id="unread" aria-hidden="true" hidden></span>
+    </div>
+    <section id="panel" class="op over" aria-label="OpenParty" hidden>
       <header>
-        <span id="status" role="status"></span>
-        <button type="button" id="continue" hidden data-i18n="continueAnyway"></button>
-        <button type="button" id="close" class="round small">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-        </button>
+        <h2 id="status" aria-live="polite"></h2>
+        <button type="button" id="close" data-i18n-label="closeChat"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </header>
-      <div id="people"></div>
-      <div id="chat" class="chat" role="log" tabindex="0"></div>
-      <form id="form" class="chat-form">
-        <input name="text" maxlength="2000" autocomplete="off" />
-        <button type="submit" class="primary" data-i18n="send"></button>
-      </form>
+      <button type="button" id="continue" class="main" hidden data-i18n="continueAnyway"></button>
+      <div id="people" class="mini" role="img"></div>
+      <div class="chat">
+        <div id="chat" class="lines" role="log" tabindex="0"></div>
+        <form id="form" class="write">
+          <input name="text" maxlength="2000" autocomplete="off" />
+          <button type="submit" data-i18n-label="send"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-7-6 15-3-6z"/></svg></button>
+        </form>
+      </div>
     </section>
   </body>
 </html>

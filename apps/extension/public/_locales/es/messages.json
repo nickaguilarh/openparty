@@ -12,7 +12,7 @@
     "message": "Unirme a una fiesta"
   },
   "popupInvite": {
-    "message": "Te invitaron a una fiesta."
+    "message": "Tus amigos te guardaron un lugar."
   },
   "popupNoVideo": {
     "message": "Abre una página con un video para iniciar una fiesta."
@@ -54,9 +54,6 @@
   "yourProfile": {
     "message": "Tu perfil"
   },
-  "changePicture": {
-    "message": "Cambiar foto"
-  },
   "removePicture": {
     "message": "Quitar foto"
   },
@@ -81,7 +78,7 @@
     "message": "Se guarda solo en este dispositivo. Lo ven las personas de tu fiesta."
   },
   "joinTitle": {
-    "message": "Unirme a una fiesta"
+    "message": "Te guardaron un lugar"
   },
   "inviteCode": {
     "message": "Enlace o código de invitación"
@@ -152,7 +149,7 @@
     "message": "Envía este código de vuelta"
   },
   "replyText": {
-    "message": "Tu anfitrión lo pega para terminar la conexión. Funciona una sola vez."
+    "message": "Tu anfitrión lo pega para dejarte entrar."
   },
   "copyCode": {
     "message": "Copiar código"
@@ -193,13 +190,13 @@
     }
   },
   "you": {
-    "message": "tú"
+    "message": "Tú"
   },
   "host": {
-    "message": "anfitrión"
+    "message": "Anfitrión"
   },
   "sameName": {
-    "message": "mismo nombre que otra persona"
+    "message": "Mismo nombre que otra persona"
   },
   "presenceReady": {
     "message": "Mirando"
@@ -208,16 +205,13 @@
     "message": "Cargando"
   },
   "presenceAd": {
-    "message": "Viendo un anuncio"
+    "message": "Anuncio"
   },
   "presenceNoVideo": {
-    "message": "Sin video abierto"
+    "message": "Sin video"
   },
   "connecting": {
     "message": "Conectando…"
-  },
-  "remove": {
-    "message": "Sacar"
   },
   "removeName": {
     "message": "Sacar a $ARG1$",
@@ -244,13 +238,15 @@
     }
   },
   "mute": {
-    "message": "Silenciar"
+    "message": "Silenciar a $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
   },
   "unmute": {
-    "message": "Activar sonido"
-  },
-  "muteName": {
-    "message": "Silenciar a $ARG1$",
+    "message": "Activar a $ARG1$",
     "placeholders": {
       "arg1": {
         "content": "$1"
@@ -261,7 +257,7 @@
     "message": "Entrar a la llamada"
   },
   "leaveCall": {
-    "message": "Salir de la llamada"
+    "message": "Colgar"
   },
   "microphone": {
     "message": "Micrófono"
@@ -270,7 +266,7 @@
     "message": "Cámara"
   },
   "floatTiles": {
-    "message": "Flotar sobre el video"
+    "message": "Picture in Picture"
   },
   "callHint": {
     "message": "Tu cámara queda apagada hasta que la enciendas. Los audífonos evitan el eco."
@@ -279,7 +275,7 @@
     "message": "Dispositivos"
   },
   "pushToTalk": {
-    "message": "Pulsar para hablar (mantén Espacio en esta ventana)"
+    "message": "Mantener Espacio en esta ventana para hablar"
   },
   "callPermission": {
     "message": "El navegador bloqueó el micrófono o la cámara. Permítelo e inténtalo de nuevo."
@@ -339,7 +335,7 @@
     "message": "Conectando con el anfitrión…"
   },
   "statusAlone": {
-    "message": "Esperando a que entren tus amigos"
+    "message": "Guarda un lugar a tus amigos"
   },
   "statusWaiting": {
     "message": "Esperando a $ARG1$",
@@ -350,7 +346,7 @@
     }
   },
   "statusPlaying": {
-    "message": "Reproduciendo juntos"
+    "message": "Viendo juntos"
   },
   "statusPaused": {
     "message": "En pausa"
@@ -365,7 +361,7 @@
     "message": "Los relays públicos no responden. Inténtalo de nuevo o usa códigos manuales."
   },
   "problemConnect": {
-    "message": "Falló una conexión directa. Puede que una de las redes la bloquee. Un servidor TURN en Ajustes puede ayudar."
+    "message": "Una de las redes bloquea la conexión directa. Prueba con otra red, como la de tu celular, o agrega un servidor TURN en Ajustes."
   },
   "problemFull": {
     "message": "La fiesta está llena."
@@ -381,5 +377,115 @@
   },
   "endedLeft": {
     "message": "Saliste de la fiesta."
+  },
+  "popupJoinInvite": {
+    "message": "Unirme a la fiesta"
+  },
+  "popupSite": {
+    "message": "Mira $ARG1$ con tus amigos.",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "choosePicture": {
+    "message": "Elegir foto"
+  },
+  "yourSeat": {
+    "message": "Tu lugar en la fila"
+  },
+  "setupTitle": {
+    "message": "Elige tu lugar"
+  },
+  "setupText": {
+    "message": "Así te verán tus amigos."
+  },
+  "joinText": {
+    "message": "Pega la invitación que recibiste."
+  },
+  "joinReady": {
+    "message": "Revisa tu apodo y entra."
+  },
+  "replyLabel": {
+    "message": "Tu código. Funciona una sola vez"
+  },
+  "invite": {
+    "message": "Invitar"
+  },
+  "inviteCopied": {
+    "message": "Invitación copiada"
+  },
+  "backToWindow": {
+    "message": "Volver a la ventana de la fiesta"
+  },
+  "party": {
+    "message": "Fiesta"
+  },
+  "close": {
+    "message": "Cerrar"
+  },
+  "closeWindow": {
+    "message": "Cerrar ventana"
+  },
+  "retry": {
+    "message": "Intentar de nuevo"
+  },
+  "openSettings": {
+    "message": "Abrir Ajustes"
+  },
+  "statusManual": {
+    "message": "Invita con códigos"
+  },
+  "statusManualText": {
+    "message": "Intercambias dos códigos con cada amigo."
+  },
+  "statusPlayingText": {
+    "message": "Todos van en el mismo momento."
+  },
+  "statusNotOpen": {
+    "message": "Falta que abra el video: $ARG1$.",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusPausedText": {
+    "message": "En pausa en $ARG1$.",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusWaitingText": {
+    "message": "Seguimos en cuanto cargue el video."
+  },
+  "statusWaitingYou": {
+    "message": "Tu video está cargando"
+  },
+  "statusMissing": {
+    "message": "La fiesta ya empezó"
+  },
+  "statusFailed": {
+    "message": "No pudimos conectarte"
+  },
+  "endedTitle": {
+    "message": "La fiesta terminó para ti"
+  },
+  "chatEmpty": {
+    "message": "Aquí aparecerá la conversación."
+  },
+  "peopleState": {
+    "message": "$ARG1$: $ARG2$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
   }
 }

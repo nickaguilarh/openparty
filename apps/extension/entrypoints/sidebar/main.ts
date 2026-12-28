@@ -3,12 +3,13 @@ import { t, translatePage } from '../../src/i18n.ts';
 import {
   type FromSidebar,
   type PartyView,
+  presenceText,
   SIDEBAR_PORT,
   SIDEBAR_TOGGLE,
   type ToSidebar,
 } from '../../src/messages.ts';
 import { $, h } from '../../src/ui/dom.ts';
-import { avatarElement, ChatList, connectChatForm } from '../../src/ui/people.ts';
+import { ChatList, connectChatForm, faceElement } from '../../src/ui/people.ts';
 
 translatePage();
 const port = browser.runtime.connect({ name: SIDEBAR_PORT });
@@ -19,14 +20,11 @@ let open = false;
 let seen = 0;
 let view: PartyView | undefined;
 
-input.placeholder = t('chatPlaceholder');
-input.ariaLabel = t('chatPlaceholder');
 $('chat').ariaLabel = t('chat');
-$('close').ariaLabel = t('closeChat');
 
 function render() {
   const messages = view?.chat ?? [];
-  $('open').hidden = open;
+  $('bubble').hidden = open;
   $('open').ariaExpanded = String(open);
   $('panel').hidden = !open;
   if (open) seen = messages.length;
@@ -38,10 +36,16 @@ function render() {
   $('status').textContent = view.status.text;
   $('continue').hidden = !view.status.canContinue;
   $('people').replaceChildren(
-    ...view.people.map((person) =>
-      h('span', { title: person.name, className: person.presence }, avatarElement(person)),
-    ),
+    ...view.people.map((person) => {
+      const figure = h('i', { className: person.presence === 'ready' ? '' : 'low' });
+      figure.style.setProperty('--c', person.color);
+      figure.append(faceElement(person));
+      return figure;
+    }),
   );
+  $('people').ariaLabel = view.people
+    .map((person) => t('peopleState', person.name, t(presenceText[person.presence])))
+    .join(', ');
   chat.update(messages, view.people);
 }
 

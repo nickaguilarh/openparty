@@ -5,7 +5,7 @@ test('relay party: join, sync, chat and profiles', async ({ web, relay, person }
   await ana.openVideo(`${web.url}/watch`);
   await ana.host();
   await ben.join(await ana.invite());
-  await expect(ben.party.locator('#people li')).toHaveCount(2);
+  await expect(ben.party.locator('#people li:not(.empty)')).toHaveCount(2);
   await expect(ben.party.locator('#people')).toContainText('Ana');
   await expect(ana.party.locator('#people')).toContainText('Ben');
   await ben.openSharedVideo();
@@ -47,7 +47,7 @@ test('manual codes work without a relay', async ({ web, relay, person }) => {
     .locator('#manual-answer')
     .fill(await ben.party.locator('#reply-code').inputValue());
   await ana.party.getByRole('button', { name: 'Connect' }).click();
-  await expect(ben.party.locator('#people li')).toHaveCount(2);
+  await expect(ben.party.locator('#people li:not(.empty)')).toHaveCount(2);
   await ben.openSharedVideo();
   await ana.control('play');
   await expectInSync(ana, ben, false);

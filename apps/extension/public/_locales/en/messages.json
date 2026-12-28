@@ -12,7 +12,7 @@
     "message": "Join a party"
   },
   "popupInvite": {
-    "message": "You have been invited to a party."
+    "message": "Your friends saved you a seat."
   },
   "popupNoVideo": {
     "message": "Open a page with a video to start a party."
@@ -54,9 +54,6 @@
   "yourProfile": {
     "message": "Your profile"
   },
-  "changePicture": {
-    "message": "Change picture"
-  },
   "removePicture": {
     "message": "Remove picture"
   },
@@ -81,7 +78,7 @@
     "message": "Saved only on this device. People in your party can see it."
   },
   "joinTitle": {
-    "message": "Join a party"
+    "message": "A seat is waiting for you"
   },
   "inviteCode": {
     "message": "Invite link or code"
@@ -152,7 +149,7 @@
     "message": "Send this code back"
   },
   "replyText": {
-    "message": "Your host pastes it to finish connecting. It works once."
+    "message": "Your host pastes it to let you in."
   },
   "copyCode": {
     "message": "Copy code"
@@ -193,13 +190,13 @@
     }
   },
   "you": {
-    "message": "you"
+    "message": "You"
   },
   "host": {
-    "message": "host"
+    "message": "Host"
   },
   "sameName": {
-    "message": "same name as someone else"
+    "message": "Same name as someone else"
   },
   "presenceReady": {
     "message": "Watching"
@@ -208,16 +205,13 @@
     "message": "Loading"
   },
   "presenceAd": {
-    "message": "Watching an ad"
+    "message": "In an ad"
   },
   "presenceNoVideo": {
-    "message": "No video open"
+    "message": "No video"
   },
   "connecting": {
     "message": "Connecting…"
-  },
-  "remove": {
-    "message": "Remove"
   },
   "removeName": {
     "message": "Remove $ARG1$",
@@ -244,13 +238,15 @@
     }
   },
   "mute": {
-    "message": "Mute"
+    "message": "Mute $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
   },
   "unmute": {
-    "message": "Unmute"
-  },
-  "muteName": {
-    "message": "Mute $ARG1$",
+    "message": "Unmute $ARG1$",
     "placeholders": {
       "arg1": {
         "content": "$1"
@@ -261,7 +257,7 @@
     "message": "Join call"
   },
   "leaveCall": {
-    "message": "Leave call"
+    "message": "Hang up"
   },
   "microphone": {
     "message": "Microphone"
@@ -270,7 +266,7 @@
     "message": "Camera"
   },
   "floatTiles": {
-    "message": "Float over video"
+    "message": "Picture in Picture"
   },
   "callHint": {
     "message": "Your camera stays off until you turn it on. Headphones avoid echo."
@@ -279,7 +275,7 @@
     "message": "Devices"
   },
   "pushToTalk": {
-    "message": "Push to talk (hold Space in this window)"
+    "message": "Hold Space in this window to talk"
   },
   "callPermission": {
     "message": "The browser blocked the microphone or camera. Allow it and try again."
@@ -339,7 +335,7 @@
     "message": "Connecting to the host…"
   },
   "statusAlone": {
-    "message": "Waiting for friends to join"
+    "message": "Save seats for your friends"
   },
   "statusWaiting": {
     "message": "Waiting for $ARG1$",
@@ -350,7 +346,7 @@
     }
   },
   "statusPlaying": {
-    "message": "Playing together"
+    "message": "Watching together"
   },
   "statusPaused": {
     "message": "Paused"
@@ -365,7 +361,7 @@
     "message": "The public relays are not responding. Try again or use manual codes."
   },
   "problemConnect": {
-    "message": "A direct connection failed. One of the networks may block it. A TURN server in Settings can help."
+    "message": "One of the networks blocks direct connections. Try another network, such as your phone, or add a TURN server in Settings."
   },
   "problemFull": {
     "message": "The party is full."
@@ -381,5 +377,115 @@
   },
   "endedLeft": {
     "message": "You left the party."
+  },
+  "popupJoinInvite": {
+    "message": "Join the party"
+  },
+  "popupSite": {
+    "message": "Watch $ARG1$ with your friends.",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "choosePicture": {
+    "message": "Choose picture"
+  },
+  "yourSeat": {
+    "message": "Your seat in the row"
+  },
+  "setupTitle": {
+    "message": "Pick your seat"
+  },
+  "setupText": {
+    "message": "This is how your friends will see you."
+  },
+  "joinText": {
+    "message": "Paste the invite you received."
+  },
+  "joinReady": {
+    "message": "Check your nickname and come in."
+  },
+  "replyLabel": {
+    "message": "Your code. It works once"
+  },
+  "invite": {
+    "message": "Invite"
+  },
+  "inviteCopied": {
+    "message": "Invite copied"
+  },
+  "backToWindow": {
+    "message": "Back to the party window"
+  },
+  "party": {
+    "message": "Party"
+  },
+  "close": {
+    "message": "Close"
+  },
+  "closeWindow": {
+    "message": "Close window"
+  },
+  "retry": {
+    "message": "Try again"
+  },
+  "openSettings": {
+    "message": "Open settings"
+  },
+  "statusManual": {
+    "message": "Invite with codes"
+  },
+  "statusManualText": {
+    "message": "You exchange two codes with each friend."
+  },
+  "statusPlayingText": {
+    "message": "Everyone is at the same moment."
+  },
+  "statusNotOpen": {
+    "message": "Has not opened the video: $ARG1$.",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusPausedText": {
+    "message": "Paused at $ARG1$.",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusWaitingText": {
+    "message": "We continue as soon as the video loads."
+  },
+  "statusWaitingYou": {
+    "message": "Your video is loading"
+  },
+  "statusMissing": {
+    "message": "The party has started"
+  },
+  "statusFailed": {
+    "message": "We could not connect you"
+  },
+  "endedTitle": {
+    "message": "The party is over for you"
+  },
+  "chatEmpty": {
+    "message": "The conversation will appear here."
+  },
+  "peopleState": {
+    "message": "$ARG1$: $ARG2$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
   }
 }

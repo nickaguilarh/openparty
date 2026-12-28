@@ -62,7 +62,7 @@ function person(p) {
     p.speaking && 'speaking',
     p.loading && 'loading',
   ];
-  const height = p.h && !p.cam ? `--h:${p.h}px;` : '';
+  const height = p.h && !p.cam ? `--tall:${p.h}px;` : '';
   const inside = p.empty ? icon('plus') : p.cam ? face(p.c) : `<b>${p.name[0]}</b>`;
   const label = p.empty ? 'Invitar' : `Opciones de ${p.name}`;
   return `<li class="${cls.filter(Boolean).join(' ')}" style="${height}--c:var(--${p.c ?? 'pantalla'})">
@@ -363,7 +363,7 @@ const groups = [
 
 const page = `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>OpenParty, vistas</title>
-<link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="gallery.css"></head><body>
+<link rel="stylesheet" href="../apps/extension/src/ui/style.css"><link rel="stylesheet" href="gallery.css"></head><body>
 <header class="head"><img src="../brand/logo/lockup-on-light.svg" alt="OpenParty" height="44"><nav>${groups.map(([id, t]) => `<a href="#${id}">${t}</a>`).join('')}</nav></header>
 <main>${groups.map((g) => group(...g)).join('')}</main></body></html>`;
 writeFileSync(new URL('index.html', import.meta.url), page.replace(/[ \t]+$/gm, ''));

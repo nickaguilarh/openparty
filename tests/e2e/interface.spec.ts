@@ -32,6 +32,7 @@ test('chat over the video', async ({ web, person }) => {
 
   // Players keep their controls at the bottom, so the chat must end above them.
   const box = await (await chat.frameElement()).boundingBox();
+  expect(box?.width).toBe(320);
   const height = await ana.video.evaluate(() => innerHeight);
   expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThan(height - 100);
 

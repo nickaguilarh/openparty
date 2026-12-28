@@ -1,29 +1,26 @@
-import { CallError } from '@openparty/p2p';
-import { MAX_PEERS, type Presence } from '@openparty/protocol';
+import { CallError, type TransportProblem } from '@openparty/p2p';
+import { MAX_PEERS } from '@openparty/protocol';
 import { type Browser, browser } from 'wxt/browser';
-import { type MessageKey, t } from '../i18n.ts';
+import { t } from '../i18n.ts';
 import {
   fromSidebarSchema,
   type PartyView,
   type PersonView,
+  presenceText,
   SIDEBAR_PORT,
   type ToSidebar,
 } from '../messages.ts';
 import { loadSettings, saveSettings } from '../settings.ts';
 import { $, h } from '../ui/dom.ts';
-import { ChatList, connectChatForm } from '../ui/people.ts';
+import { ChatList, connectChatForm, seatColors } from '../ui/people.ts';
+import { Row, type Seat } from '../ui/row.ts';
 import type { Controller } from './controller.ts';
+import { Floating } from './floating.ts';
 import { errorMessage } from './setup.ts';
 import { SpeechDetector } from './speech.ts';
-import { Tiles } from './tiles.ts';
 import { VideoTab } from './video-tab.ts';
+import { Voices } from './voices.ts';
 
-const presenceText: Record<Presence, MessageKey> = {
-  ready: 'presenceReady',
-  buffering: 'presenceBuffering',
-  ad: 'presenceAd',
-  'no-video': 'presenceNoVideo',
-};
 const callText = {
   permission: 'callPermission',
   'no-device': 'callNoDevice',
@@ -31,13 +28,31 @@ const callText = {
   failed: 'callFailed',
 } as const;
 
-interface PictureInPicture {
-  requestWindow(options: { width: number; height: number }): Promise<Window>;
+interface RoomActions {
+  onLeave: () => void;
+  onRetry: () => void;
 }
+
+/** What the lit screen says, and the one action it offers. */
+interface Screen {
+  text: string;
+  detail?: string;
+  action?: 'continue' | 'missing-open' | 'invite-copy';
+}
+
+const clock = (ms: number): string => {
+  const seconds = Math.floor(ms / 1000);
+  const parts = [Math.floor(seconds / 60) % 60, seconds % 60];
+  const hours = Math.floor(seconds / 3600);
+  if (hours > 0) parts.unshift(hours);
+  return parts.map((part, index) => (index ? String(part).padStart(2, '0') : part)).join(':');
+};
 
 /** The screen shown during a party. */
 export class Room {
-  readonly #tiles: Tiles;
+  readonly #row: Row;
+  readonly #voices = new Voices($('audio'));
+  readonly #floating: Floating;
   readonly #chat = new ChatList($('chat'));
   readonly #speech: SpeechDetector;
   #speaking = new Set<string>();
@@ -45,36 +60,49 @@ export class Room {
   #lastView = '';
   #drawing = false;
   #talking = false;
-  #floating: Window | undefined;
+  #problem: TransportProblem | undefined;
+  /** The person whose options are open. */
+  #selected: string | undefined;
+  /** The host opened the codes panel for one more friend. */
+  #inviting = false;
 
   constructor(
     private readonly controller: Controller,
-    reply: string | undefined,
+    private readonly reply: string | undefined,
     private readonly showNotice: (text: string) => void,
-    onLeave: () => void,
+    actions: RoomActions,
   ) {
     $('setup').hidden = true;
     $('room').hidden = false;
-    this.#tiles = new Tiles($('people'), $('audio'), (id) => this.#remove(id));
+    this.#row = new Row($('people'), {
+      onSelect: (id) => this.#select(this.#selected === id ? undefined : id),
+      onInvite: () => this.#invite(),
+    });
+    this.#floating = new Floating(
+      {
+        onMic: () => $(controller.call.status.inCall ? 'mic' : 'call-join').click(),
+        onCamera: () => $('camera').click(),
+      },
+      () => this.draw(),
+    );
     this.#speech = new SpeechDetector((speaking) => {
       this.#speaking = speaking;
       const others = [...speaking].some((id) => id !== controller.party.selfId);
       controller.setSpeaking(others);
       this.draw();
     });
-    this.#connectInvites(reply);
+    this.#connectInvites();
+    this.#connectPerson();
     this.#connectCall();
     void this.#connectSettings();
     connectChatForm($<HTMLFormElement>('chat-form'), (text) => {
       controller.party.sendChat(text);
       this.draw();
     });
-    const input = $<HTMLFormElement>('chat-form').elements.namedItem('text') as HTMLInputElement;
-    input.placeholder = t('chatPlaceholder');
-    input.ariaLabel = t('chatPlaceholder');
     $('chat').ariaLabel = t('chat');
     $('continue').addEventListener('click', () => controller.party.continueAnyway());
-    $('leave').addEventListener('click', onLeave);
+    $('leave').addEventListener('click', actions.onLeave);
+    $('retry').addEventListener('click', actions.onRetry);
     $('missing-open').addEventListener('click', () => this.#openShared());
     browser.runtime.onConnect.addListener(this.#onSidebar);
     this.draw();
@@ -90,23 +118,32 @@ export class Room {
     });
   }
 
+  /** Remembers why connecting failed, to explain it while there is no party yet. */
+  fail(problem: TransportProblem): void {
+    this.#problem = problem;
+    this.draw();
+  }
+
   close(): void {
     browser.runtime.onConnect.removeListener(this.#onSidebar);
     this.#sidebar?.disconnect();
-    this.#floating?.close();
+    this.#floating.close();
     this.#speech.close();
-    this.#tiles.update([]);
+    this.#row.update([]);
+    this.#voices.update(new Map(), new Set());
+    $<HTMLDialogElement>('settings').close();
   }
 
   #people(): PersonView[] {
     const { party } = this.controller;
     const names = party.members.map((member) => member.profile?.nickname.toLowerCase());
-    return party.members.map((member) => {
+    const colors = seatColors(party.members.map((member) => member.profile?.color));
+    return party.members.map((member, index) => {
       const name = member.profile?.nickname;
       return {
         id: member.id,
-        name: name ?? t('connecting'),
-        color: member.profile?.color ?? '#888888',
+        name: member.id === party.selfId ? t('you') : (name ?? t('connecting')),
+        color: colors[index] ?? '',
         ...(member.profile?.avatar ? { avatar: member.profile.avatar } : {}),
         self: member.id === party.selfId,
         host: member.id === party.hostId,
@@ -117,105 +154,230 @@ export class Room {
     });
   }
 
-  #status(people: PersonView[]): PartyView['status'] {
-    const { party, blocked, page } = this.controller;
+  /** True when there is no party to show, only the reason why. */
+  get #failed(): boolean {
+    const { party } = this.controller;
+    const alone = party.members.length < 2;
+    return (
+      this.#problem !== undefined && (!party.ready || (alone && this.#problem !== 'connect-failed'))
+    );
+  }
+
+  #screen(people: PersonView[]): Screen {
+    const { party, blocked, page, mode, missingVideo } = this.controller;
+    const names = (list: PersonView[]) => list.map((person) => person.name).join(', ');
     const waiting = people.filter((person) => party.target?.waitingFor.includes(person.id));
-    const simple = (key: MessageKey) => ({ text: t(key), canContinue: false });
-    if (!party.ready) return simple('statusConnecting');
-    if (blocked) return simple('statusBlocked');
+    if (this.#failed) return { text: t('statusFailed') };
+    if (!party.ready) {
+      return this.reply
+        ? { text: t('replyTitle'), detail: t('replyText') }
+        : { text: t('statusConnecting') };
+    }
+    if (missingVideo) {
+      const detail = t('partyWatches', missingVideo.title || missingVideo.url.hostname);
+      return { text: t('statusMissing'), detail, action: 'missing-open' };
+    }
+    if (blocked) return { text: t('statusBlocked') };
     if (waiting.length > 0) {
       return {
-        text: t('statusWaiting', waiting.map((person) => person.name).join(', ')),
-        canContinue: party.canControl,
+        text: waiting.some((person) => person.self)
+          ? t('statusWaitingYou')
+          : t('statusWaiting', names(waiting)),
+        detail: t('statusWaitingText'),
+        ...(party.canControl ? { action: 'continue' } : {}),
       };
     }
     if (page && people.find((person) => person.self)?.presence === 'no-video') {
-      return simple('statusNoVideo');
+      return { text: t('statusNoVideo') };
     }
-    if (people.length === 1) return simple('statusAlone');
-    return simple(party.target?.playback.paused === false ? 'statusPlaying' : 'statusPaused');
+    if (people.length === 1) {
+      return mode === 'manual'
+        ? { text: t('statusManual'), detail: t('statusManualText') }
+        : { text: t('statusAlone'), detail: t('inviteText'), action: 'invite-copy' };
+    }
+    const { playback } = party.target ?? {};
+    const text = t(playback?.paused === false ? 'statusPlaying' : 'statusPaused');
+    const notOpen = people.filter((person) => person.presence === 'no-video');
+    if (notOpen.length > 0) return { text, detail: t('statusNotOpen', names(notOpen)) };
+    if (!playback) return { text };
+    return {
+      text,
+      detail: playback.paused
+        ? t('statusPausedText', clock(playback.positionMs))
+        : t('statusPlayingText'),
+    };
   }
 
   #draw(): void {
     const { party, call, missingVideo, mode, driftMs } = this.controller;
     const people = this.#people();
-    const status = this.#status(people);
-    $('status').textContent = status.text;
-    $('continue').hidden = !status.canContinue;
-    $('people-title').textContent = t('people', people.length, MAX_PEERS);
+    if (party.ready && people.length > 1) this.#problem = undefined;
+    const screen = this.#screen(people);
+    const failed = this.#failed;
+    // Changing only what is different keeps screen readers from repeating it.
+    if ($('status').textContent !== screen.text) $('status').textContent = screen.text;
+    $('status-detail').textContent = screen.detail ?? '';
+    for (const id of ['continue', 'missing-open', 'invite-copy']) {
+      $(id).hidden = screen.action !== id;
+    }
+    if (missingVideo) $('missing-open').textContent = t('openVideo', missingVideo.url.hostname);
     // Read by the automated tests and useful when reporting a problem.
     document.body.dataset.drift = String(driftMs);
     document.body.dataset.ready = String(party.ready);
     document.body.dataset.host = String(party.isHost);
 
-    this.#tiles.update(
-      people.map((person) => {
-        const member = party.members.find(({ id }) => id === person.id);
-        const remote = call.remote.get(person.id);
-        const notes = [
-          person.self && t('you'),
-          person.host && t('host'),
-          person.duplicateName && t('sameName'),
-          t(presenceText[person.presence]),
-        ];
-        return {
-          person,
-          detail: notes.filter(Boolean).join(' · '),
-          camera: person.self ? call.camera : member?.call.camera ? remote?.camera : undefined,
-          voice: remote?.voice,
-          speaking: this.#speaking.has(person.id),
-          removable: party.isHost && !person.self,
-        };
-      }),
+    const seats: Seat[] = people.map((person) => {
+      const member = party.members.find(({ id }) => id === person.id);
+      return {
+        person,
+        state: t(presenceText[person.presence]),
+        camera: person.self
+          ? call.camera
+          : member?.call.camera
+            ? call.remote.get(person.id)?.camera
+            : undefined,
+        speaking: this.#speaking.has(person.id),
+      };
+    });
+    const canInvite = party.ready && !failed && (mode === 'relay' || party.isHost);
+    // A row of four, then one free seat at a time.
+    const free = Math.min(MAX_PEERS - people.length, Math.max(1, 4 - people.length));
+    this.#row.update(
+      seats,
+      canInvite ? free : 0,
+      t(mode === 'relay' ? 'copyInvite' : 'inviteTitle'),
     );
+    $('people').ariaLabel = t('people', people.length, MAX_PEERS);
+
     const voices = new Map<string, MediaStream>();
-    if (call.microphone && call.status.mic) voices.set(party.selfId, call.microphone);
     for (const [id, { voice }] of call.remote) if (voice) voices.set(id, voice);
+    this.#voices.update(voices, new Set(people.map((person) => person.id)));
+    if (call.microphone && call.status.mic) voices.set(party.selfId, call.microphone);
     this.#speech.update(voices);
 
     this.#chat.update(party.chat, people);
-    $('missing').hidden = !missingVideo;
-    if (missingVideo) {
-      $('missing-title').textContent = t(
-        'partyWatches',
-        missingVideo.title || missingVideo.url.hostname,
-      );
-      $('missing-open').textContent = t('openVideo', missingVideo.url.hostname);
-    }
-    $('invite').hidden = mode === 'manual' && !party.isHost;
-    $('invite-relay').hidden = mode !== 'relay';
-    $('invite-manual').hidden = mode !== 'manual';
-    if (party.ready) $('reply').hidden = true;
+    this.#drawPerson(people);
+    const alone = people.length === 1;
+    const showCodes = mode === 'manual' && party.isHost && (alone || this.#inviting);
+    $('invite-manual').hidden = !showCodes;
+    $('reply').hidden = !this.reply || party.ready || failed;
+    $('conversation').hidden = failed || !party.ready || showCodes;
+    $('failed').hidden = !failed;
     $('control-row').hidden = !party.isHost;
     $<HTMLInputElement>('host-only').checked = party.control === 'host';
     this.#drawCall();
+    const status = { text: screen.text, canContinue: screen.action === 'continue' };
+    this.#floating.update({
+      seats,
+      notice: party.target?.waitingFor.length ? screen.text : undefined,
+      message: party.chat.at(-1),
+      call: call.status,
+    });
     this.#updateSidebar({ people, chat: party.chat, status });
   }
 
   #drawCall(): void {
     const { inCall, mic, camera } = this.controller.call.status;
-    $('call-join').hidden = inCall;
+    $('call-join').hidden = inCall || !this.controller.party.ready || this.#failed;
     for (const id of ['mic', 'camera', 'call-leave', 'devices']) $(id).hidden = !inCall;
-    $('float').hidden = !inCall || !('documentPictureInPicture' in window);
+    $('call-bar').classList.toggle('single', !inCall);
+    $('float').hidden = !Floating.supported || !this.controller.party.ready;
     $('mic').ariaPressed = String(mic);
     $('camera').ariaPressed = String(camera);
   }
 
+  // One person's options
+
+  #select(id: string | undefined): void {
+    this.#selected = id;
+    this.#drawPerson(this.#people());
+    if (id) $('person-close').focus();
+  }
+
+  #connectPerson(): void {
+    const player = () => (this.#selected ? this.#voices.get(this.#selected) : undefined);
+    const close = () => {
+      const index = this.controller.party.members.findIndex(({ id }) => id === this.#selected);
+      this.#select(undefined);
+      document.querySelectorAll<HTMLElement>('#people button')[index]?.focus();
+    };
+    $('person-close').addEventListener('click', close);
+    $('person').addEventListener('keydown', ({ key }) => {
+      if (key === 'Escape') close();
+    });
+    $<HTMLInputElement>('volume').addEventListener('input', ({ target }) => {
+      const audio = player();
+      if (audio) audio.volume = Number((target as HTMLInputElement).value);
+    });
+    $('person-mute').addEventListener('click', () => {
+      const audio = player();
+      if (audio) audio.muted = !audio.muted;
+      this.draw();
+    });
+    $('person-remove').addEventListener('click', () => {
+      if (this.#selected) this.#remove(this.#selected);
+    });
+  }
+
+  #drawPerson(people: PersonView[]): void {
+    const person = people.find(({ id }) => id === this.#selected);
+    $('person').hidden = !person;
+    if (!person) {
+      this.#selected = undefined;
+      return;
+    }
+    const audio = this.#voices.get(person.id);
+    const notes = [
+      person.host && t('host'),
+      t(presenceText[person.presence]),
+      person.duplicateName && t('sameName'),
+    ];
+    $('person-name').textContent = person.name;
+    $('person-notes').textContent = `${notes.filter(Boolean).join('. ')}.`;
+    $('person-sound').hidden = !audio;
+    $('volume-label').textContent = t('volumeOf', person.name);
+    $<HTMLInputElement>('volume').value = String(audio?.volume ?? 1);
+    $('person-mute').hidden = !audio;
+    $('person-mute').textContent = t(audio?.muted ? 'unmute' : 'mute', person.name);
+    $('person-remove').hidden = person.self || !this.controller.party.isHost;
+    $('person-remove').textContent = t('removeName', person.name);
+  }
+
   // Invites
 
-  #connectInvites(reply: string | undefined): void {
-    const { controller } = this;
-    $('reply').hidden = !reply;
-    $<HTMLTextAreaElement>('reply-code').value = reply ?? '';
-    this.#copyButton('reply-copy', async () => reply ?? '');
-    this.#copyButton('invite-copy', async () => {
-      const { joinPage } = await loadSettings();
-      const code = controller.invite ?? '';
-      return joinPage ? `${joinPage}#${code}` : code;
+  /** A free seat was pressed. */
+  #invite(): void {
+    if (this.controller.mode === 'manual') {
+      this.#inviting = !this.#inviting;
+      this.#draw();
+      if (!$('invite-manual').hidden) $('manual-create').focus();
+      return;
+    }
+    void this.#copyInvite().then(() => {
+      $('announce').textContent = t('inviteCopied');
+      const names = document.querySelectorAll('#people .empty .name');
+      for (const name of names) name.textContent = t('copied');
+      setTimeout(() => {
+        $('announce').textContent = '';
+        for (const name of names) name.textContent = t('invite');
+      }, 1500);
     });
+  }
+
+  async #copyInvite(): Promise<void> {
+    const { joinPage } = await loadSettings();
+    const code = this.controller.invite ?? '';
+    await navigator.clipboard.writeText(joinPage ? `${joinPage}#${code}` : code);
+  }
+
+  #connectInvites(): void {
+    const { controller, reply } = this;
+    $<HTMLTextAreaElement>('reply-code').value = reply ?? '';
+    this.#copyButton('reply-copy', () => navigator.clipboard.writeText(reply ?? ''));
+    this.#copyButton('invite-copy', () => this.#copyInvite());
     const offer = $<HTMLTextAreaElement>('manual-offer');
     const answer = $<HTMLTextAreaElement>('manual-answer');
-    this.#copyButton('manual-copy', async () => offer.value);
+    this.#copyButton('manual-copy', () => navigator.clipboard.writeText(offer.value));
     this.#button('manual-create', async () => {
       offer.value = await controller.createGuestCode();
       answer.value = '';
@@ -226,6 +388,8 @@ export class Room {
       try {
         await controller.acceptReply(answer.value);
         $('manual-steps').hidden = true;
+        this.#inviting = false;
+        this.draw();
         this.showNotice('');
       } catch (error) {
         this.showNotice(errorMessage(error));
@@ -233,11 +397,11 @@ export class Room {
     });
   }
 
-  #copyButton(id: string, getText: () => Promise<string>): void {
+  #copyButton(id: string, copy: () => Promise<void>): void {
     const button = $<HTMLButtonElement>(id);
     const label = button.textContent;
     this.#button(id, async () => {
-      await navigator.clipboard.writeText(await getText());
+      await copy();
       button.textContent = t('copied');
       setTimeout(() => {
         button.textContent = label;
@@ -311,7 +475,7 @@ export class Room {
       attempt(() => call.switchCamera(camera.value)),
     );
     talk.addEventListener('change', () => call.setMuted(talk.checked));
-    this.#button('float', () => this.#float());
+    this.#button('float', () => this.#floating.toggle());
 
     const isTyping = (event: KeyboardEvent) =>
       event.target instanceof Element &&
@@ -357,29 +521,6 @@ export class Room {
     fill('camera-device', 'videoinput', camera);
   }
 
-  /** Chrome can keep a small window above everything, including full-screen video. */
-  async #float(): Promise<void> {
-    if (this.#floating) {
-      this.#floating.close();
-      return;
-    }
-    const api = (window as { documentPictureInPicture?: PictureInPicture })
-      .documentPictureInPicture;
-    if (!api) return;
-    const floating = await api.requestWindow({ width: 320, height: 260 });
-    this.#floating = floating;
-    for (const link of document.querySelectorAll('link[rel="stylesheet"]')) {
-      floating.document.head.append(link.cloneNode(true));
-    }
-    floating.document.body.append($('people'));
-    floating.addEventListener('pagehide', () => {
-      const people = floating.document.getElementById('people');
-      if (people) document.getElementById('tiles-home')?.append(people);
-      this.#floating = undefined;
-      this.draw();
-    });
-  }
-
   // Settings
 
   async #connectSettings(): Promise<void> {
@@ -387,6 +528,18 @@ export class Room {
     const settings = await loadSettings();
     const field = (id: string) => $<HTMLInputElement>(id);
     const relays = $<HTMLTextAreaElement>('relays');
+    const dialog = $<HTMLDialogElement>('settings');
+    const open = () => {
+      $('settings-notice').textContent = '';
+      dialog.showModal();
+      void this.#listDevices();
+    };
+    $('settings-open').addEventListener('click', open);
+    $('failed-settings').addEventListener('click', () => {
+      $<HTMLDetailsElement>('network-details').open = true;
+      open();
+    });
+    $('settings-close').addEventListener('click', () => dialog.close());
     field('lower-volume').checked = settings.lowerVolume;
     relays.value = settings.relayUrls.join('\n');
     field('stun').value = settings.stunUrl;
@@ -419,9 +572,9 @@ export class Room {
               }
             : undefined,
         });
-        this.showNotice(t('saved'));
+        $('settings-notice').textContent = t('saved');
       } catch {
-        this.showNotice(t('settingsError'));
+        $('settings-notice').textContent = t('settingsError');
       }
     });
   }

@@ -27,13 +27,17 @@ async function main() {
   if (invite) {
     $('site').textContent = t('popupInvite');
     start.hidden = true;
-    join.classList.add('primary');
+    join.textContent = t('popupJoinInvite');
+    join.classList.add('main');
   } else if (url && tab?.id !== undefined) {
     const site = siteFor(url);
     const name = site.id === 'generic' ? url.hostname : site.name;
-    $('site').textContent = site.status === 'experimental' ? t('siteExperimental', name) : name;
+    const shown = site.status === 'experimental' ? t('siteExperimental', name) : name;
+    $('site').textContent = t('popupSite', shown);
   } else {
     $('site').textContent = t('popupNoVideo');
+    start.hidden = true;
+    join.classList.add('main');
   }
 
   start.addEventListener('click', () => {

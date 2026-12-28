@@ -1,5 +1,5 @@
 import { t, translatePage } from '../../src/i18n.ts';
-import { clearLaunch, loadLaunch } from '../../src/launch.ts';
+import { clearLaunch, type Launch, loadLaunch, saveLaunch } from '../../src/launch.ts';
 import {
   type Controller,
   type ControllerEvents,
@@ -14,7 +14,7 @@ let controller: Controller | undefined;
 let room: Room | undefined;
 
 const showNotice = (text: string) => {
-  $('notice').textContent = text;
+  $('notice-text').textContent = text;
   $('notice').hidden = text === '';
 };
 const warnBeforeClosing = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -31,7 +31,11 @@ function end(reason: EndReason) {
   room?.close();
   room = undefined;
   $('room').hidden = true;
-  showNotice(text[reason]);
+  showNotice('');
+  $('ended').hidden = false;
+  $('ended-title').textContent = t('endedTitle');
+  $('ended-text').textContent = text[reason];
+  $('ended-title').focus();
 }
 
 const events: ControllerEvents = {
@@ -39,25 +43,41 @@ const events: ControllerEvents = {
   onProblem: (problem) => {
     // Someone else failing to connect is not a problem while our own party works.
     if (problem === 'relay-failed' && (controller?.party.members.length ?? 0) > 1) return;
+    room?.fail(problem);
     showNotice(t(problemText[problem]));
   },
   onEnded: end,
 };
 
+/** Starts over in the same window. A guest gets the same invite, already filled in. */
+async function retry(launch: Launch) {
+  const failed = controller;
+  controller = undefined;
+  window.removeEventListener('beforeunload', warnBeforeClosing);
+  const invite = failed?.party.isHost ? undefined : failed?.invite;
+  await failed?.leave();
+  await saveLaunch({ ...launch, ...(invite ? { invite } : {}) });
+  location.reload();
+}
+
 async function main() {
   translatePage();
+  $('ended-close').addEventListener('click', () => window.close());
   const launch = (await loadLaunch()) ?? { invite: '' };
   await runSetup(launch, events, showNotice, (ready, reply) => {
     controller = ready;
     showNotice('');
     window.addEventListener('beforeunload', warnBeforeClosing);
-    room = new Room(ready, reply, showNotice, async () => {
-      const leaving = controller;
-      if (!leaving) return;
-      end('left');
-      await leaving.leave();
-      await clearLaunch();
-      window.close();
+    room = new Room(ready, reply, showNotice, {
+      onLeave: async () => {
+        const leaving = controller;
+        if (!leaving) return;
+        end('left');
+        await leaving.leave();
+        await clearLaunch();
+        window.close();
+      },
+      onRetry: () => void retry(launch),
     });
   });
 }

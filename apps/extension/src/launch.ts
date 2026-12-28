@@ -14,6 +14,8 @@ export interface Launch {
 export const loadLaunch = async (): Promise<Launch | undefined> =>
   (await browser.storage.session.get(KEY))[KEY] as Launch | undefined;
 
+export const saveLaunch = (launch: Launch) => browser.storage.session.set({ [KEY]: launch });
+
 export const clearLaunch = () => browser.storage.session.remove(KEY);
 
 /** Returns true if a party window was already open, after bringing it to the front. */
@@ -29,12 +31,12 @@ export async function focusParty(): Promise<boolean> {
 }
 
 export async function openParty(launch: Launch): Promise<void> {
-  await browser.storage.session.set({ [KEY]: launch });
+  await saveLaunch(launch);
   const created = await browser.windows.create({
     url: browser.runtime.getURL('/party.html'),
     type: 'popup',
     width: 400,
-    height: 760,
+    height: 800,
   });
-  await browser.storage.session.set({ [KEY]: { ...launch, windowId: created?.id } });
+  await saveLaunch({ ...launch, ...(created?.id === undefined ? {} : { windowId: created.id }) });
 }

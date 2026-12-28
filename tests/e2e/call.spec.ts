@@ -17,7 +17,8 @@ test('four people hold a call while the video stays in sync', async ({ web, pers
   await ana.host();
   const invite = await ana.invite();
   await Promise.all([ben, cat, dan].map((guest) => guest.join(invite)));
-  for (const each of people) await expect(each.party.locator('#people li')).toHaveCount(4);
+  for (const each of people)
+    await expect(each.party.locator('#people li:not(.empty)')).toHaveCount(4);
   await Promise.all([ben, cat, dan].map((guest) => guest.openSharedVideo()));
   await ana.control('play');
 

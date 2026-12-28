@@ -13,7 +13,7 @@ test('real YouTube @public', async ({ person }) => {
   await ben.join(await ana.invite());
   await ben.openSharedVideo();
   await ana.control('play');
-  await expect(ana.party.locator('#status')).toHaveText('Playing together', { timeout: 30_000 });
+  await expect(ana.party.locator('#status')).toHaveText('Watching together', { timeout: 30_000 });
   await expectInSync(ana, ben, false);
   await ben.control(12);
   await expectInSync(ana, ben, false, 12);

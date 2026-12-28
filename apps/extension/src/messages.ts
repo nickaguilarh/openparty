@@ -6,6 +6,7 @@ import {
   presenceSchema,
 } from '@openparty/protocol';
 import { z } from 'zod';
+import type { MessageKey } from './i18n.ts';
 import type { EngineTarget } from './sync/engine.ts';
 
 /** Ports opened towards the party window. */
@@ -41,6 +42,13 @@ export const fromSidebarSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('continue') }),
 ]);
 export type FromSidebar = z.infer<typeof fromSidebarSchema>;
+
+export const presenceText = {
+  ready: 'presenceReady',
+  buffering: 'presenceBuffering',
+  ad: 'presenceAd',
+  'no-video': 'presenceNoVideo',
+} as const satisfies Record<Presence, MessageKey>;
 
 export interface PersonView {
   id: string;

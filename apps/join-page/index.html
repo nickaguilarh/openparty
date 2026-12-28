@@ -7,35 +7,74 @@
     <meta name="robots" content="noindex" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; style-src 'unsafe-inline'"
+      content="default-src 'none'; style-src 'unsafe-inline'; font-src 'self'"
     />
     <title>OpenParty invite</title>
     <style>
-      :root { color-scheme: light dark; font: 18px/1.5 system-ui, sans-serif; }
-      body { max-width: 34rem; margin: 12vh auto; padding: 0 1.25rem; }
-      h1 { font-size: 1.75rem; }
-      li { margin-bottom: 0.5rem; }
+      @font-face {
+        font-family: Gabarito;
+        src: url("gabarito.woff2");
+        font-weight: 400 900;
+      }
+      * { box-sizing: border-box; }
+      body {
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+        gap: 3.5rem;
+        align-items: center;
+        max-width: 72rem;
+        min-height: 100vh;
+        margin: 0 auto;
+        padding: 3.5rem;
+        background: #2b4562;
+        color: #f3f5f8;
+        font: 1.125rem/1.5 system-ui, sans-serif;
+      }
+      :is(h1, h2) {
+        margin: 0 0 1.25rem;
+        color: #bfe1f6;
+        font: 800 3rem/1.05 Gabarito, system-ui, sans-serif;
+      }
+      h2 { font-size: 1.75rem; }
+      ol { margin: 0; padding-left: 1.75rem; }
+      li { margin-bottom: 0.75rem; padding-left: 0.25rem; }
+      li::marker { color: #bfe1f6; font: 800 1.25rem Gabarito, system-ui, sans-serif; }
       section + section { margin-top: 3rem; }
+      svg { display: block; width: 100%; }
+      @media (width < 700px) {
+        body { grid-template-columns: 1fr; gap: 2rem; padding: 1.5rem; }
+        h1 { font-size: 2.25rem; }
+      }
     </style>
   </head>
   <body>
     <!-- No scripts on purpose. The invite is after the # in the address, which browsers
          never send to the website. Only the extension reads it, when you click its icon. -->
-    <section>
-      <h1>You are invited to a watch party</h1>
-      <ol>
-        <li>Install the OpenParty extension, if you do not have it.</li>
-        <li>Stay on this page and click the OpenParty icon in your browser.</li>
-        <li>Choose <strong>Join a party</strong>.</li>
-      </ol>
-    </section>
-    <section lang="es">
-      <h2>Te invitaron a ver algo en grupo</h2>
-      <ol>
-        <li>Instala la extensión OpenParty, si no la tienes.</li>
-        <li>Quédate en esta página y haz clic en el icono de OpenParty en tu navegador.</li>
-        <li>Elige <strong>Unirme a una fiesta</strong>.</li>
-      </ol>
-    </section>
+    <main>
+      <section>
+        <h1>A seat is waiting for you</h1>
+        <ol>
+          <li>Install the OpenParty extension on your computer, if you do not have it.</li>
+          <li>Stay on this page and click the OpenParty icon in your browser.</li>
+          <li>Choose <strong>Join the party</strong>.</li>
+        </ol>
+      </section>
+      <section lang="es">
+        <h2>Te guardaron un lugar</h2>
+        <ol>
+          <li>Instala la extensión OpenParty en tu computadora, si no la tienes.</li>
+          <li>Quédate en esta página y haz clic en el icono de OpenParty en tu navegador.</li>
+          <li>Elige <strong>Unirme a la fiesta</strong>.</li>
+        </ol>
+      </section>
+    </main>
+    <svg viewBox="0 0 440 350" aria-hidden="true">
+      <path fill="#bfe1f6" d="M32 0h376a32 32 0 0 1 32 32v220a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8V32A32 32 0 0 1 32 0z" />
+      <g stroke="#2b4562" stroke-width="14" paint-order="stroke">
+        <path fill="#c6a6ff" d="M83 226a32 32 0 0 1 64 0v112a8 8 0 0 1-8 8H91a8 8 0 0 1-8-8z" />
+        <path fill="#8fe388" d="M293 212a32 32 0 0 1 64 0v126a8 8 0 0 1-8 8h-48a8 8 0 0 1-8-8z" />
+      </g>
+      <path fill="none" stroke="#bfe1f6" stroke-width="2.5" stroke-dasharray="7 6" d="M188 313a32 32 0 0 1 64 0v25a8 8 0 0 1-8 8h-48a8 8 0 0 1-8-8z" />
+    </svg>
   </body>
 </html>

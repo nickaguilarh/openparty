@@ -76,6 +76,8 @@ export class Person {
       { url: url?.replace(/:\d+/, ':*') && url, invite },
     );
     this.party = await opened;
+    // The size of the real party window, without its title bar.
+    await this.party.setViewportSize({ width: 400, height: 770 });
     this.party.on('console', (message) => {
       if (message.type() === 'error') console.log(`[${this.name}]`, message.text());
     });
@@ -98,7 +100,7 @@ export class Person {
         document.body.dataset.copied = text;
       };
     });
-    await this.party.getByRole('button', { name: 'Copy invite' }).click();
+    await this.party.getByRole('button', { name: 'Copy invite' }).first().click();
     return (await this.party.locator('body').getAttribute('data-copied')) ?? '';
   }
 

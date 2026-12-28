@@ -7,7 +7,7 @@ test('the popup starts a party, and joins one from an invite link', async ({ web
   const [ana, ben] = await Promise.all([person('Ana'), person('Ben')]);
   await ana.openVideo(`${web.url}/watch`);
   const popup = await ana.openPopup();
-  await expect(popup.locator('#site')).toHaveText('localhost');
+  await expect(popup.locator('#site')).toContainText('localhost');
   const started = ana.context.waitForEvent('page');
   await popup.getByRole('button', { name: 'Start a party here' }).click();
   ana.party = await started;
@@ -23,13 +23,13 @@ test('the popup starts a party, and joins one from an invite link', async ({ web
   });
   await ben.openVideo(`http://localhost/join#${invite}`);
   const joinPopup = await ben.openPopup();
-  await expect(joinPopup.locator('#site')).toContainText('invited');
+  await expect(joinPopup.locator('#site')).toContainText('saved you a seat');
   const joined = ben.context.waitForEvent('page');
-  await joinPopup.getByRole('button', { name: 'Join a party' }).click();
+  await joinPopup.getByRole('button', { name: 'Join the party' }).click();
   ben.party = await joined;
   await expect(ben.party.locator('#code')).toHaveValue(invite);
   await ben.party.getByLabel('Nickname').fill('Ben');
   await ben.party.getByRole('button', { name: 'Join', exact: true }).click();
-  await expect(ben.party.locator('#people li')).toHaveCount(2);
+  await expect(ben.party.locator('#people li:not(.empty)')).toHaveCount(2);
   expect(requests).toEqual(['http://localhost/join']);
 });

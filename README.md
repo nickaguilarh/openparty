@@ -46,6 +46,8 @@ paste yours, and you paste their reply. Each code works once.
 - Up to 8 people, and 4 cameras at once.
 - Some networks block direct connections. Manual codes do not fix that; a TURN server does, and
   you can add one under _Settings_.
+- Picture in Picture keeps your friends above the film, even in full screen. It needs Chrome or
+  another browser with Document Picture-in-Picture. Elsewhere the button does not appear.
 - Video calls send your camera to each person separately, which uses a lot of upload bandwidth.
 - Custom players that are not standard web videos may not work.
 

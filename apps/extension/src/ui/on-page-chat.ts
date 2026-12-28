@@ -2,9 +2,9 @@ import { browser } from 'wxt/browser';
 import { SIDEBAR_TOGGLE } from '../messages.ts';
 
 const OPEN = 'width:320px;height:min(560px,calc(100vh - 220px));';
-const CLOSED = 'width:52px;height:52px;';
+const CLOSED = 'width:60px;height:60px;';
 const BASE =
-  'position:fixed;top:72px;right:12px;border:0;border-radius:14px;z-index:2147483647;' +
+  'position:fixed;top:72px;right:12px;border:0;border-radius:20px;z-index:2147483647;' +
   'color-scheme:normal;background:transparent;';
 
 /**

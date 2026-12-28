@@ -19,7 +19,8 @@ Use two profiles or two people, each with their own account.
 2. Play, pause, jump forward ten minutes and jump back. Both sides must follow within a second.
 3. During an ad on one side, the other must wait and then continue.
 4. Let the next episode start. The guest must follow it.
-5. In full screen, open the chat. It must not cover the player's controls.
+5. In full screen, open the chat with a click. It must not cover the player's controls.
+   In Chrome, also open Picture in Picture: your friends must stay visible above the film.
 
 ## Two networks (about 5 minutes)
 
