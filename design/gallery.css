@@ -1,0 +1,111 @@
+/* Only for the page that lists the views. Not part of the product. */
+body {
+  margin: 0;
+  padding: 32px 40px 80px;
+  background: #f3f5f8;
+  color: #14212f;
+  font:
+    16px / 24px "Atkinson Next",
+    system-ui,
+    sans-serif;
+}
+.head,
+.head nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+}
+.head {
+  gap: 24px 48px;
+}
+.head a {
+  color: #2b4562;
+}
+main > section > h2 {
+  margin: 56px 0 20px;
+  font:
+    800 32px / 36px Gabarito,
+    system-ui,
+    sans-serif;
+}
+.views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 40px 32px;
+  align-items: flex-start;
+}
+.view {
+  max-width: 100%;
+  margin: 0;
+}
+figcaption {
+  margin-bottom: 10px;
+}
+figcaption :is(h3, p) {
+  margin: 0;
+}
+figcaption h3 {
+  font:
+    700 17px / 22px Gabarito,
+    system-ui,
+    sans-serif;
+}
+.frame {
+  overflow: hidden;
+  border-radius: 10px;
+}
+.frame > .window,
+.frame > .pip {
+  height: 100%;
+}
+.film {
+  position: relative;
+  height: 100%;
+}
+.film > svg {
+  width: 100%;
+  height: 100%;
+}
+.float {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  width: 340px;
+  height: 212px;
+  overflow: hidden;
+  border-radius: 12px;
+}
+.float .pip {
+  height: 100%;
+}
+.side {
+  position: absolute;
+  inset: 20px 20px 64px auto;
+  width: 300px;
+}
+.op.bubble.corner-spot {
+  position: absolute;
+  right: 24px;
+  bottom: 72px;
+}
+.only-read {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+/* Shows the phone layout inside a narrow frame. */
+.op.join.narrow {
+  grid-template-columns: 1fr;
+  gap: 32px;
+  padding: 24px;
+}
+.op.join.narrow h1 {
+  font-size: 36px;
+  line-height: 38px;
+}
+.op.join.narrow .screen {
+  height: 180px;
+}
