@@ -1,0 +1,377 @@
+{
+  "extName": {
+    "message": "OpenParty"
+  },
+  "extDescription": {
+    "message": "Mira videos en sincronía con amigos. Sin cuentas, sin rastreo y sin servidor."
+  },
+  "popupStart": {
+    "message": "Iniciar una fiesta aquí"
+  },
+  "popupJoin": {
+    "message": "Unirme a una fiesta"
+  },
+  "popupInvite": {
+    "message": "Te invitaron a una fiesta."
+  },
+  "popupNoVideo": {
+    "message": "Abre una página con un video para iniciar una fiesta."
+  },
+  "continueAnyway": {
+    "message": "Continuar igual"
+  },
+  "send": {
+    "message": "Enviar"
+  },
+  "chat": {
+    "message": "Chat"
+  },
+  "chatPlaceholder": {
+    "message": "Escribe un mensaje"
+  },
+  "openChat": {
+    "message": "Abrir chat"
+  },
+  "openChatUnread": {
+    "message": "Abrir chat, $ARG1$ sin leer",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "closeChat": {
+    "message": "Cerrar chat"
+  },
+  "yourProfile": {
+    "message": "Tu perfil"
+  },
+  "changePicture": {
+    "message": "Cambiar foto"
+  },
+  "removePicture": {
+    "message": "Quitar foto"
+  },
+  "pictureError": {
+    "message": "No se pudo usar esa foto. Prueba con un PNG o JPEG."
+  },
+  "nickname": {
+    "message": "Apodo"
+  },
+  "color": {
+    "message": "Color"
+  },
+  "colorNumber": {
+    "message": "Color $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "profileHint": {
+    "message": "Se guarda solo en este dispositivo. Lo ven las personas de tu fiesta."
+  },
+  "joinTitle": {
+    "message": "Unirme a una fiesta"
+  },
+  "inviteCode": {
+    "message": "Enlace o código de invitación"
+  },
+  "privacyTitle": {
+    "message": "Quién puede ver tu dirección IP"
+  },
+  "privacyText": {
+    "message": "Los navegadores se conectan directamente, así que las personas de la fiesta pueden ver tu dirección IP. También los relays públicos y el servidor STUN que ayudan a conectar. No pueden ver tu chat, tus videos ni tus llamadas."
+  },
+  "startRelay": {
+    "message": "Iniciar fiesta"
+  },
+  "startManual": {
+    "message": "Iniciar con códigos manuales"
+  },
+  "manualHint": {
+    "message": "Los códigos manuales evitan los relays públicos, pero intercambias dos códigos con cada amigo."
+  },
+  "join": {
+    "message": "Unirme"
+  },
+  "siteOnly": {
+    "message": "OpenParty pedirá acceso solo a $ARG1$.",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "accessDenied": {
+    "message": "Sin acceso a $ARG1$, OpenParty no puede controlar el video.",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "badCode": {
+    "message": "Ese código no es válido. Cópialo de nuevo completo."
+  },
+  "usedCode": {
+    "message": "Ese código ya se usó. Crea uno nuevo."
+  },
+  "answerInstead": {
+    "message": "Ese es un código de respuesta. Lo debe pegar tu anfitrión, no tú."
+  },
+  "leave": {
+    "message": "Salir"
+  },
+  "openVideo": {
+    "message": "Abrir el video en $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "partyWatches": {
+    "message": "La fiesta está viendo: $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "replyTitle": {
+    "message": "Envía este código de vuelta"
+  },
+  "replyText": {
+    "message": "Tu anfitrión lo pega para terminar la conexión. Funciona una sola vez."
+  },
+  "copyCode": {
+    "message": "Copiar código"
+  },
+  "copied": {
+    "message": "Copiado"
+  },
+  "inviteTitle": {
+    "message": "Invitar amigos"
+  },
+  "inviteText": {
+    "message": "Cualquiera con esta invitación puede entrar. Envíala en privado."
+  },
+  "copyInvite": {
+    "message": "Copiar invitación"
+  },
+  "manualCreate": {
+    "message": "Crear un código para un amigo"
+  },
+  "manualStep1": {
+    "message": "1. Envía este código a tu amigo"
+  },
+  "manualStep2": {
+    "message": "2. Pega el código que te devuelva"
+  },
+  "connect": {
+    "message": "Conectar"
+  },
+  "people": {
+    "message": "Personas ($ARG1$ de $ARG2$)",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "you": {
+    "message": "tú"
+  },
+  "host": {
+    "message": "anfitrión"
+  },
+  "sameName": {
+    "message": "mismo nombre que otra persona"
+  },
+  "presenceReady": {
+    "message": "Mirando"
+  },
+  "presenceBuffering": {
+    "message": "Cargando"
+  },
+  "presenceAd": {
+    "message": "Viendo un anuncio"
+  },
+  "presenceNoVideo": {
+    "message": "Sin video abierto"
+  },
+  "connecting": {
+    "message": "Conectando…"
+  },
+  "remove": {
+    "message": "Sacar"
+  },
+  "removeName": {
+    "message": "Sacar a $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "removeConfirm": {
+    "message": "¿Sacar a $ARG1$ de la fiesta?",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "volumeOf": {
+    "message": "Volumen de $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "mute": {
+    "message": "Silenciar"
+  },
+  "unmute": {
+    "message": "Activar sonido"
+  },
+  "muteName": {
+    "message": "Silenciar a $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "joinCall": {
+    "message": "Entrar a la llamada"
+  },
+  "leaveCall": {
+    "message": "Salir de la llamada"
+  },
+  "microphone": {
+    "message": "Micrófono"
+  },
+  "camera": {
+    "message": "Cámara"
+  },
+  "floatTiles": {
+    "message": "Flotar sobre el video"
+  },
+  "callHint": {
+    "message": "Tu cámara queda apagada hasta que la enciendas. Los audífonos evitan el eco."
+  },
+  "devices": {
+    "message": "Dispositivos"
+  },
+  "pushToTalk": {
+    "message": "Pulsar para hablar (mantén Espacio en esta ventana)"
+  },
+  "callPermission": {
+    "message": "El navegador bloqueó el micrófono o la cámara. Permítelo e inténtalo de nuevo."
+  },
+  "callNoDevice": {
+    "message": "No se encontró micrófono o cámara."
+  },
+  "callTooMany": {
+    "message": "Ya hay cuatro cámaras encendidas. Apaga una primero."
+  },
+  "callFailed": {
+    "message": "No se pudo iniciar la llamada. Inténtalo de nuevo."
+  },
+  "settings": {
+    "message": "Ajustes"
+  },
+  "hostOnly": {
+    "message": "Solo el anfitrión puede reproducir, pausar y adelantar"
+  },
+  "showSidebar": {
+    "message": "Mostrar el chat sobre el video"
+  },
+  "lowerVolume": {
+    "message": "Bajar la película mientras alguien habla"
+  },
+  "networkTitle": {
+    "message": "Red"
+  },
+  "networkHint": {
+    "message": "Déjalo vacío para usar los valores predeterminados. Se aplica en tu próxima fiesta."
+  },
+  "relays": {
+    "message": "Relays, uno por línea"
+  },
+  "stun": {
+    "message": "Servidor STUN"
+  },
+  "turn": {
+    "message": "Servidor TURN, para redes estrictas"
+  },
+  "turnUser": {
+    "message": "Usuario TURN"
+  },
+  "turnPassword": {
+    "message": "Contraseña TURN"
+  },
+  "save": {
+    "message": "Guardar"
+  },
+  "saved": {
+    "message": "Guardado"
+  },
+  "settingsError": {
+    "message": "Una de las direcciones no es válida."
+  },
+  "statusConnecting": {
+    "message": "Conectando con el anfitrión…"
+  },
+  "statusAlone": {
+    "message": "Esperando a que entren tus amigos"
+  },
+  "statusWaiting": {
+    "message": "Esperando a $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusPlaying": {
+    "message": "Reproduciendo juntos"
+  },
+  "statusPaused": {
+    "message": "En pausa"
+  },
+  "statusNoVideo": {
+    "message": "No hay ningún video en esta página"
+  },
+  "statusBlocked": {
+    "message": "Haz clic una vez en la página del video para que pueda reproducirse"
+  },
+  "problemRelay": {
+    "message": "Los relays públicos no responden. Inténtalo de nuevo o usa códigos manuales."
+  },
+  "problemConnect": {
+    "message": "Falló una conexión directa. Puede que una de las redes la bloquee. Un servidor TURN en Ajustes puede ayudar."
+  },
+  "problemFull": {
+    "message": "La fiesta está llena."
+  },
+  "problemPassword": {
+    "message": "Esta invitación ya no es válida. Pide una nueva."
+  },
+  "endedRemoved": {
+    "message": "El anfitrión te sacó de la fiesta."
+  },
+  "endedVersion": {
+    "message": "Tu amigo usa otra versión de OpenParty. Actualicen los dos."
+  },
+  "endedLeft": {
+    "message": "Saliste de la fiesta."
+  }
+}

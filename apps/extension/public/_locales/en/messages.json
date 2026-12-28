@@ -1,0 +1,377 @@
+{
+  "extName": {
+    "message": "OpenParty"
+  },
+  "extDescription": {
+    "message": "Watch videos in sync with friends. No accounts, no tracking, no server."
+  },
+  "popupStart": {
+    "message": "Start a party here"
+  },
+  "popupJoin": {
+    "message": "Join a party"
+  },
+  "popupInvite": {
+    "message": "You have been invited to a party."
+  },
+  "popupNoVideo": {
+    "message": "Open a page with a video to start a party."
+  },
+  "continueAnyway": {
+    "message": "Continue anyway"
+  },
+  "send": {
+    "message": "Send"
+  },
+  "chat": {
+    "message": "Chat"
+  },
+  "chatPlaceholder": {
+    "message": "Write a message"
+  },
+  "openChat": {
+    "message": "Open chat"
+  },
+  "openChatUnread": {
+    "message": "Open chat, $ARG1$ unread",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "closeChat": {
+    "message": "Close chat"
+  },
+  "yourProfile": {
+    "message": "Your profile"
+  },
+  "changePicture": {
+    "message": "Change picture"
+  },
+  "removePicture": {
+    "message": "Remove picture"
+  },
+  "pictureError": {
+    "message": "That picture could not be used. Try a PNG or JPEG."
+  },
+  "nickname": {
+    "message": "Nickname"
+  },
+  "color": {
+    "message": "Color"
+  },
+  "colorNumber": {
+    "message": "Color $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "profileHint": {
+    "message": "Saved only on this device. People in your party can see it."
+  },
+  "joinTitle": {
+    "message": "Join a party"
+  },
+  "inviteCode": {
+    "message": "Invite link or code"
+  },
+  "privacyTitle": {
+    "message": "Who can see your IP address"
+  },
+  "privacyText": {
+    "message": "Browsers connect directly, so people in the party can see your IP address. So can the public relays and the STUN server that help you connect. They cannot see your chat, video or calls."
+  },
+  "startRelay": {
+    "message": "Start party"
+  },
+  "startManual": {
+    "message": "Start with manual codes"
+  },
+  "manualHint": {
+    "message": "Manual codes avoid public relays, but you exchange two codes with each friend."
+  },
+  "join": {
+    "message": "Join"
+  },
+  "siteOnly": {
+    "message": "OpenParty will ask for access to $ARG1$ only.",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "accessDenied": {
+    "message": "Without access to $ARG1$, OpenParty cannot control the video.",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "badCode": {
+    "message": "That code is not valid. Copy it again in full."
+  },
+  "usedCode": {
+    "message": "That code was already used. Create a new one."
+  },
+  "answerInstead": {
+    "message": "That is a reply code. Your host needs to paste it, not you."
+  },
+  "leave": {
+    "message": "Leave"
+  },
+  "openVideo": {
+    "message": "Open video on $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "partyWatches": {
+    "message": "The party is watching: $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "replyTitle": {
+    "message": "Send this code back"
+  },
+  "replyText": {
+    "message": "Your host pastes it to finish connecting. It works once."
+  },
+  "copyCode": {
+    "message": "Copy code"
+  },
+  "copied": {
+    "message": "Copied"
+  },
+  "inviteTitle": {
+    "message": "Invite friends"
+  },
+  "inviteText": {
+    "message": "Anyone with this invite can join. Send it privately."
+  },
+  "copyInvite": {
+    "message": "Copy invite"
+  },
+  "manualCreate": {
+    "message": "Create a code for one friend"
+  },
+  "manualStep1": {
+    "message": "1. Send this code to your friend"
+  },
+  "manualStep2": {
+    "message": "2. Paste the code they send back"
+  },
+  "connect": {
+    "message": "Connect"
+  },
+  "people": {
+    "message": "People ($ARG1$ of $ARG2$)",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "you": {
+    "message": "you"
+  },
+  "host": {
+    "message": "host"
+  },
+  "sameName": {
+    "message": "same name as someone else"
+  },
+  "presenceReady": {
+    "message": "Watching"
+  },
+  "presenceBuffering": {
+    "message": "Loading"
+  },
+  "presenceAd": {
+    "message": "Watching an ad"
+  },
+  "presenceNoVideo": {
+    "message": "No video open"
+  },
+  "connecting": {
+    "message": "Connecting…"
+  },
+  "remove": {
+    "message": "Remove"
+  },
+  "removeName": {
+    "message": "Remove $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "removeConfirm": {
+    "message": "Remove $ARG1$ from the party?",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "volumeOf": {
+    "message": "Volume of $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "mute": {
+    "message": "Mute"
+  },
+  "unmute": {
+    "message": "Unmute"
+  },
+  "muteName": {
+    "message": "Mute $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "joinCall": {
+    "message": "Join call"
+  },
+  "leaveCall": {
+    "message": "Leave call"
+  },
+  "microphone": {
+    "message": "Microphone"
+  },
+  "camera": {
+    "message": "Camera"
+  },
+  "floatTiles": {
+    "message": "Float over video"
+  },
+  "callHint": {
+    "message": "Your camera stays off until you turn it on. Headphones avoid echo."
+  },
+  "devices": {
+    "message": "Devices"
+  },
+  "pushToTalk": {
+    "message": "Push to talk (hold Space in this window)"
+  },
+  "callPermission": {
+    "message": "The browser blocked the microphone or camera. Allow it and try again."
+  },
+  "callNoDevice": {
+    "message": "No microphone or camera was found."
+  },
+  "callTooMany": {
+    "message": "Four cameras are already on. Turn one off first."
+  },
+  "callFailed": {
+    "message": "The call could not start. Try again."
+  },
+  "settings": {
+    "message": "Settings"
+  },
+  "hostOnly": {
+    "message": "Only the host can play, pause and seek"
+  },
+  "showSidebar": {
+    "message": "Show chat over the video"
+  },
+  "lowerVolume": {
+    "message": "Lower the film while someone speaks"
+  },
+  "networkTitle": {
+    "message": "Network"
+  },
+  "networkHint": {
+    "message": "Leave empty to use the defaults. Changes apply to your next party."
+  },
+  "relays": {
+    "message": "Relays, one per line"
+  },
+  "stun": {
+    "message": "STUN server"
+  },
+  "turn": {
+    "message": "TURN server, for strict networks"
+  },
+  "turnUser": {
+    "message": "TURN user"
+  },
+  "turnPassword": {
+    "message": "TURN password"
+  },
+  "save": {
+    "message": "Save"
+  },
+  "saved": {
+    "message": "Saved"
+  },
+  "settingsError": {
+    "message": "One of the addresses is not valid."
+  },
+  "statusConnecting": {
+    "message": "Connecting to the host…"
+  },
+  "statusAlone": {
+    "message": "Waiting for friends to join"
+  },
+  "statusWaiting": {
+    "message": "Waiting for $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusPlaying": {
+    "message": "Playing together"
+  },
+  "statusPaused": {
+    "message": "Paused"
+  },
+  "statusNoVideo": {
+    "message": "No video found on this page"
+  },
+  "statusBlocked": {
+    "message": "Click the video page once so it can play"
+  },
+  "problemRelay": {
+    "message": "The public relays are not responding. Try again or use manual codes."
+  },
+  "problemConnect": {
+    "message": "A direct connection failed. One of the networks may block it. A TURN server in Settings can help."
+  },
+  "problemFull": {
+    "message": "The party is full."
+  },
+  "problemPassword": {
+    "message": "This invite is no longer valid. Ask for a new one."
+  },
+  "endedRemoved": {
+    "message": "The host removed you from the party."
+  },
+  "endedVersion": {
+    "message": "Your friend uses a different version of OpenParty. Update both."
+  },
+  "endedLeft": {
+    "message": "You left the party."
+  }
+}
