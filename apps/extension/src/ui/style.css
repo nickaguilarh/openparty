@@ -336,6 +336,280 @@ body.sidebar {
   --w: 64px;
 }
 
+/*
+ * With a camera on, the call takes over: each camera is a large head in front of the screen,
+ * and everyone without one sits on a small bench below.
+ */
+.op .window:has(.people.stage) .screen {
+  padding: 12px 20px 34px;
+}
+.op .window:has(.people.stage) .screen h1 {
+  font-size: 18px;
+  line-height: 22px;
+}
+.op .window:has(.people.stage) {
+  scroll-padding-bottom: 88px;
+}
+.op .window .people.stage {
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+}
+.op .window:has(.people.stage) > .chat {
+  flex-basis: 108px;
+}
+/* The controls stay in reach however many cameras there are. */
+.op .window:has(.people.stage) > #call-bar {
+  position: sticky;
+  z-index: 2;
+  bottom: -16px;
+  margin: -6px -16px -16px;
+  padding: 6px 16px 16px;
+  background: var(--sala);
+}
+.op .people.stage {
+  reading-flow: flex-visual;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: end;
+  gap: 8px;
+  min-height: 0;
+  margin-top: -34px;
+  padding: 0;
+}
+.op .people.stage .person {
+  order: 2;
+  flex: 0 1 64px;
+  --w: 36px;
+  --h: 48px;
+}
+.op .people.stage .person.empty {
+  order: 3;
+}
+/* One free seat is enough to invite. */
+.op .people.stage .person.empty[aria-hidden] {
+  display: none;
+}
+.op .people.stage .person.empty .figure {
+  height: 48px;
+}
+.op .people.stage .figure b {
+  margin-top: 8px;
+  font-size: 16px;
+}
+.op .people.stage .person.loading .figure {
+  height: 30px;
+}
+.op .people.stage .name {
+  max-width: 64px;
+  margin-top: 4px;
+  font-size: 13px;
+}
+.op .people.stage .state {
+  display: none;
+}
+.op .people.stage .person.loading .state {
+  display: block;
+  max-width: 64px;
+}
+
+.op .people.stage .person.cam {
+  --arch: 72px;
+  position: relative;
+  order: 0;
+  flex: 0 0 100%;
+}
+.op .people.stage .person.cam[data-tile="half"] {
+  --arch: 44px;
+  order: 1;
+  flex-basis: calc(50% - 4px);
+}
+.op .window .people.stage .person.cam .figure {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  max-height: 46vh;
+  border-radius: var(--arch) var(--arch) 14px 14px;
+  box-shadow: 0 0 0 5px var(--floor, var(--sala));
+}
+/* Two or more stacked leave less height for each. */
+.op .window .people.stage:not([data-cameras="1"]) .person.cam[data-tile="wide"] .figure {
+  aspect-ratio: 16 / 10;
+  max-height: 25vh;
+}
+.op .window .people.stage.inset .person.cam[data-tile="wide"] .figure {
+  aspect-ratio: 4 / 3;
+  max-height: 46vh;
+}
+.op .window .people.stage .person.cam[data-tile="half"] .figure {
+  aspect-ratio: 1;
+  max-height: 23vh;
+}
+.op .people.stage .figure video {
+  border-width: 3px;
+}
+/* The name sits on the picture, so the picture can have the whole tile. */
+.op .people.stage .person.cam .name,
+.op .people.stage .person.cam .state {
+  position: absolute;
+  z-index: 1;
+  bottom: 10px;
+  max-width: calc(100% - 20px);
+  margin: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--noche);
+  color: var(--papel);
+  pointer-events: none;
+}
+.op .people.stage .person.cam .name {
+  left: 10px;
+  color: var(--c);
+}
+.op .people.stage .person.cam:not([data-presence="ready"]) .state {
+  display: block;
+  bottom: 40px;
+  left: 10px;
+}
+.op .people.stage.inset .person.cam[data-tile="wide"] .name {
+  max-width: calc(70% - 30px);
+}
+/* Our own face, small, in the corner of our friend's. */
+.op .people.stage .person.cam[data-tile="inset"] {
+  --arch: 36px;
+  order: 1;
+  z-index: 1;
+  justify-items: end;
+  margin-top: -112px;
+  padding: 0 10px 10px 0;
+  pointer-events: none;
+}
+.op .people.stage .person.cam[data-tile="inset"] .figure {
+  width: 30%;
+  max-width: 160px;
+  height: 94px;
+  aspect-ratio: auto;
+  pointer-events: auto;
+}
+.op .people.stage .person.cam[data-tile="inset"] .name,
+.op .people.stage .person.cam[data-tile="inset"] .state {
+  display: none;
+}
+/* Whoever speaks gets a lit edge, and the arcs move next to their name. */
+.op .people.stage .person.cam.speaking .figure {
+  box-shadow: 0 0 0 5px var(--pantalla);
+}
+.op .people.stage .person.cam.speaking .figure::before,
+.op .people.stage .person.cam.speaking .figure::after {
+  content: none;
+}
+.op .people.stage .person.cam.speaking .name::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 4px;
+  margin: 0 9px 1px 4px;
+  border: 2px solid currentColor;
+  border-bottom: 0;
+  border-radius: 999px 999px 0 0;
+  box-shadow:
+    0 0 0 2px var(--noche),
+    0 0 0 4px currentColor;
+  clip-path: inset(-5px -5px 0);
+}
+
+/* In the small window the cameras are the window. */
+.op.pip .people.stage {
+  --bench: 0px;
+  align-content: flex-end;
+  gap: 4px;
+  margin: 0;
+  padding: 4px;
+}
+.op.pip .people.stage.bench {
+  --bench: 50px;
+}
+.op.pip .people.stage .person.cam {
+  --arch: 36px;
+  grid-template-rows: 100%;
+  height: calc((100% - (var(--rows) - 1) * 4px - var(--bench)) / var(--rows));
+}
+.op.pip .people.stage .person.cam[data-tile="half"] {
+  --arch: 24px;
+  flex-basis: calc(50% - 2px);
+}
+.op.pip .people.stage .person.cam .figure {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  border-radius: var(--arch) var(--arch) 10px 10px;
+  box-shadow: none;
+}
+.op.pip .people.stage .person.cam.speaking .figure {
+  box-shadow: 0 0 0 3px var(--pantalla);
+}
+.op.pip .people.stage .person.cam[data-tile="inset"] {
+  --arch: 20px;
+  grid-template-rows: auto;
+  height: 76px;
+  margin-top: -80px;
+  padding: 0 6px 6px 0;
+}
+.op.pip .people.stage .person.cam[data-tile="inset"] .figure {
+  width: 24%;
+  height: 70px;
+  box-shadow: 0 0 0 4px var(--noche);
+}
+.op.pip .people.stage .person:not(.cam) .name {
+  margin: 0 0 2px;
+}
+/* One row, however many people, so the cameras keep their height. */
+.op.pip .people.stage .person:not(.cam) {
+  --h: 26px;
+  flex: 1 1 0;
+  max-width: 64px;
+}
+/* Whoever is not ready gives their head's place to the words. */
+.op.pip .people.stage .person.loading:not(.cam) .figure {
+  display: none;
+}
+.op.pip .people.stage .person.speaking:not(.cam) .figure {
+  box-shadow: 0 0 0 2px var(--pantalla);
+}
+.op.pip .people.stage .person.speaking:not(.cam) .figure::before,
+.op.pip .people.stage .person.speaking:not(.cam) .figure::after {
+  content: none;
+}
+.op.pip .people.stage .person.cam.speaking[data-tile="inset"] .figure {
+  box-shadow: 0 0 0 3px var(--pantalla);
+}
+.op.pip:is(:hover, :focus-within, .active) .people.stage {
+  padding-bottom: 64px;
+}
+/* Short tiles keep the face, which sits above the middle of a webcam picture. */
+.op .people.stage .figure video {
+  object-position: 50% 30%;
+}
+/* Two friends sit side by side when the window is wide. */
+/* A widened party window has room for two friends side by side instead of two thin strips. */
+@media (width >= 600px) {
+  .op .window .people.stage[data-cameras="2"]:not(.inset) .person.cam[data-tile="wide"] {
+    flex-basis: calc(50% - 4px);
+  }
+  .op .window .people.stage[data-cameras="2"]:not(.inset) .person.cam[data-tile="wide"] .figure {
+    aspect-ratio: 4 / 3;
+    max-height: 46vh;
+  }
+}
+
+@media (aspect-ratio > 1 / 1) {
+  .op.pip .people.stage[data-cameras="2"]:not(.inset) .person.cam[data-tile="wide"] {
+    flex-basis: calc(50% - 2px);
+    height: calc(100% - var(--bench));
+  }
+}
+
 /* Conversation */
 .op .chat {
   display: flex;
@@ -871,4 +1145,326 @@ body.sidebar {
 }
 .op .write :focus-visible {
   outline-offset: -3px;
+}
+
+/* Reactions: six buttons, a mark on whoever sends one, and the ones floating over the film. */
+.op .reactions {
+  display: flex;
+  gap: 2px;
+  padding: 4px 6px;
+}
+.op .reactions button {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0;
+  background: none;
+  font-size: 22px;
+}
+.op .chat #reaction-picker {
+  border-top: 2px solid var(--sala);
+}
+.op .person {
+  position: relative;
+}
+.op .sticker {
+  position: absolute;
+  z-index: 3;
+  top: -12px;
+  right: -6px;
+  font-size: 32px;
+  line-height: 1;
+  pointer-events: none;
+  animation: sticker 3.6s ease-out both;
+}
+.op.pip .sticker {
+  top: 2px;
+  right: 2px;
+}
+.op.pip .tools {
+  flex-wrap: wrap;
+}
+.op.pip .tools .reactions {
+  flex-basis: 100%;
+  justify-content: center;
+  gap: 4px;
+  padding: 0;
+}
+.op.pip .tools .reactions button {
+  flex: none;
+  width: 40px;
+}
+.op.pip.reacting .tools {
+  opacity: 1;
+}
+@keyframes sticker {
+  0% {
+    opacity: 0;
+    transform: scale(0) rotate(-30deg);
+  }
+  10% {
+    opacity: 1;
+    transform: scale(1.4) rotate(14deg);
+  }
+  17% {
+    transform: scale(1) rotate(-12deg);
+  }
+  24% {
+    transform: rotate(8deg);
+  }
+  30%,
+  82% {
+    opacity: 1;
+    transform: rotate(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.8);
+  }
+}
+
+body.rain {
+  height: 100vh;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+}
+.rain .rise {
+  position: absolute;
+  right: calc(8px + var(--lane) * 68px);
+  bottom: 6px;
+  display: grid;
+  justify-items: center;
+  width: 66px;
+  animation: rise 4.8s linear both;
+}
+.rain .emoji {
+  font-size: 44px;
+  line-height: 1.15;
+  filter: drop-shadow(0 3px 6px rgb(0 0 0 / 0.5));
+}
+.rain .who {
+  max-width: 100%;
+  padding: 0 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #14212f;
+  color: var(--c);
+  font:
+    700 13px / 20px Gabarito,
+    system-ui,
+    sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@keyframes rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 30px) scale(0.4);
+  }
+  8% {
+    opacity: 1;
+    transform: translate(0, -2vh) scale(1.2);
+  }
+  15% {
+    transform: translate(-6px, -9vh) scale(1);
+  }
+  40% {
+    transform: translate(-10px, -34vh);
+  }
+  65% {
+    opacity: 1;
+    transform: translate(4px, -54vh);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-6px, -80vh) scale(0.9);
+  }
+}
+
+/* The chat over the video can be dragged by its header or its bubble. */
+.op.over header[data-drag] {
+  padding-left: 6px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.op.over header #move {
+  width: 36px;
+  padding: 0;
+  cursor: grab;
+}
+.op.over #move svg {
+  stroke-width: 3;
+}
+.op.bubble button {
+  touch-action: none;
+}
+
+/* The panel grows out of the middle of the bubble it came from. */
+.op.over:not([hidden]) {
+  transform-origin: right center;
+  animation: grow 240ms ease-out;
+}
+@keyframes grow {
+  from {
+    opacity: 0;
+    transform: scale(0.2, 0.12);
+  }
+}
+.op.over header #float {
+  width: 44px;
+  padding: 0;
+}
+
+/* The call and the way out, for when the party window is minimized. */
+.op.over .controls {
+  display: flex;
+  gap: 8px;
+  padding: 6px;
+  border-bottom: 2px solid var(--sala);
+}
+.op.over .controls button {
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+}
+.op.over #window {
+  margin-left: auto;
+}
+.op.over #leave span:empty {
+  display: none;
+}
+.op.over #leave.asking {
+  padding: 0 12px;
+  background: var(--linterna);
+  color: var(--noche);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .op.over:not([hidden]),
+  .op .sticker,
+  .rain .rise {
+    animation: none;
+  }
+}
+
+/* How the connection to each person is doing. */
+.op .bars {
+  display: inline-flex;
+  align-items: end;
+  gap: 2px;
+  height: 12px;
+  color: var(--pantalla);
+}
+.op .bars b {
+  width: 3px;
+  height: 4px;
+  border-radius: 1px;
+  background: currentColor;
+}
+.op .bars b:nth-child(2) {
+  height: 8px;
+}
+.op .bars b:nth-child(3) {
+  height: 12px;
+}
+.op .fair {
+  color: var(--linterna);
+}
+.op .poor {
+  color: #ff9b85;
+}
+.op .bars.fair b:nth-child(3),
+.op .bars.poor b:nth-child(n + 2) {
+  opacity: 0.25;
+}
+.op .person .link {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 20px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #14212fd9;
+}
+.op .person button.link {
+  cursor: pointer;
+}
+.op .link-detail {
+  position: absolute;
+  z-index: 4;
+  top: 22px;
+  right: 0;
+  width: max-content;
+  min-width: 132px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #14212ff2;
+  color: var(--papel);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: left;
+}
+.op .link-detail strong {
+  display: block;
+}
+.op .link-detail dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0 12px;
+  margin: 2px 0 0;
+}
+.op .link-detail dd {
+  margin: 0;
+  text-align: right;
+}
+.op.over .mini > span {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+.op.over .mini:has(.bars) {
+  height: 58px;
+  padding-bottom: 3px;
+}
+/* A camera has rounded corners to clear; a narrow figure has no room beside it. */
+.op .person.cam .link {
+  top: 24px;
+  right: 24px;
+}
+.op .person.cam .link-detail {
+  top: 48px;
+  right: 16px;
+}
+.op .person:not(.cam) .link-detail {
+  right: auto;
+  left: 50%;
+  translate: -50% 0;
+}
+
+/* What happened while connecting. */
+.op #debug {
+  margin: 8px 16px;
+  font-size: 13px;
+}
+.op :is(#debug, #connection) pre {
+  max-height: 180px;
+  margin: 8px 0;
+  overflow: auto;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--noche);
+  color: var(--papel);
+  font:
+    11px / 16px ui-monospace,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

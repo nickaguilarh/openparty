@@ -4,12 +4,17 @@ import {
   type FromSidebar,
   type PartyView,
   presenceText,
+  SIDEBAR_MOVE,
   SIDEBAR_PORT,
   SIDEBAR_TOGGLE,
   type ToSidebar,
 } from '../../src/messages.ts';
 import { $, h } from '../../src/ui/dom.ts';
+import { connectDrag } from '../../src/ui/drag.ts';
+import { connectFloatingView } from '../../src/ui/floating-view.ts';
+import { bars, levelText } from '../../src/ui/link.ts';
 import { ChatList, connectChatForm, faceElement } from '../../src/ui/people.ts';
+import { reactionPicker } from '../../src/ui/reactions.ts';
 
 translatePage();
 const port = browser.runtime.connect({ name: SIDEBAR_PORT });
@@ -21,6 +26,21 @@ let seen = 0;
 let view: PartyView | undefined;
 
 $('chat').ariaLabel = t('chat');
+const floating = connectFloatingView($<HTMLButtonElement>('float'), send);
+const mic = $<HTMLButtonElement>('mic');
+const camera = $<HTMLButtonElement>('camera');
+const leave = $<HTMLButtonElement>('leave');
+let leaving: ReturnType<typeof setTimeout> | undefined;
+
+/** Leaving takes two presses: this button is right over the film. */
+function askToLeave(asking: boolean) {
+  clearTimeout(leaving);
+  leaving = asking ? setTimeout(() => askToLeave(false), 4000) : undefined;
+  const text = leave.querySelector('span') as HTMLSpanElement;
+  text.textContent = asking ? t('confirmLeave') : '';
+  leave.classList.toggle('asking', asking);
+  leave.ariaLabel = asking ? t('confirmLeave') : t('leave');
+}
 
 function render() {
   const messages = view?.chat ?? [];
@@ -33,6 +53,11 @@ function render() {
   $('unread').textContent = String(Math.min(unread, 99));
   $('open').ariaLabel = unread ? t('openChatUnread', unread) : t('openChat');
   if (!view) return;
+  const { call } = view;
+  mic.disabled = camera.disabled = !call.ready;
+  mic.ariaPressed = String(call.mic);
+  mic.ariaLabel = call.inCall ? t('microphone') : t('joinCall');
+  camera.ariaPressed = String(call.camera);
   $('status').textContent = view.status.text;
   $('continue').hidden = !view.status.canContinue;
   $('people').replaceChildren(
@@ -40,11 +65,15 @@ function render() {
       const figure = h('i', { className: person.presence === 'ready' ? '' : 'low' });
       figure.style.setProperty('--c', person.color);
       figure.append(faceElement(person));
-      return figure;
+      return h('span', {}, figure, person.link && bars(person.link.level));
     }),
   );
   $('people').ariaLabel = view.people
-    .map((person) => t('peopleState', person.name, t(presenceText[person.presence])))
+    .map((person) => {
+      const state = t('peopleState', person.name, t(presenceText[person.presence]));
+      const signal = person.link && t('signalOf', person.name, t(levelText[person.link.level]));
+      return signal ? `${state}, ${signal}` : state;
+    })
     .join(', ');
   chat.update(messages, view.people);
 }
@@ -53,19 +82,38 @@ function setOpen(next: boolean) {
   open = next;
   // Only the size request leaves this frame. It contains nothing private.
   window.parent.postMessage({ [SIDEBAR_TOGGLE]: open }, '*');
+  floating.setOpen(open);
   render();
   if (open) input.focus();
   else $('open').focus();
 }
 
+// The frame cannot move itself: it asks the script that placed it.
+connectDrag((dx, dy, done) => {
+  window.parent.postMessage({ [SIDEBAR_MOVE]: { dx, dy, done } }, '*');
+});
+mic.addEventListener('click', () => send({ type: 'mic' }));
+camera.addEventListener('click', () => send({ type: 'camera' }));
+$('window').addEventListener('click', () => send({ type: 'show' }));
+leave.addEventListener('click', () => {
+  if (leaving === undefined) return askToLeave(true);
+  askToLeave(false);
+  send({ type: 'leave' });
+});
+askToLeave(false);
 $('open').addEventListener('click', () => setOpen(true));
 $('close').addEventListener('click', () => setOpen(false));
 $('continue').addEventListener('click', () => send({ type: 'continue' }));
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && open) setOpen(false);
 });
+$('reaction-picker').append(reactionPicker((emoji) => send({ type: 'reaction', emoji })));
 connectChatForm($<HTMLFormElement>('form'), (text) => send({ type: 'chat', text }));
 port.onMessage.addListener((message: ToSidebar) => {
+  if (message.type === 'signal') {
+    void floating.receive(message.signal);
+    return;
+  }
   view = message.view;
   render();
 });

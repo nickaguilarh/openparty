@@ -44,10 +44,14 @@ paste yours, and you paste their reply. Each code works once.
 ## Limits
 
 - Up to 8 people, and 4 cameras at once.
+- Reactions float over the video without any sound. They cannot be seen when a site puts only
+  the video itself in full screen.
 - Some networks block direct connections. Manual codes do not fix that; a TURN server does, and
   you can add one under _Settings_.
-- Picture in Picture keeps your friends above the film, even in full screen. It needs Chrome or
-  another browser with Document Picture-in-Picture. Elsewhere the button does not appear.
+- Picture in Picture keeps your friends above the film, even in full screen. Chrome and other
+  browsers with Document Picture-in-Picture include microphone and camera buttons. Safari shows
+  your friends and the latest message in its video window, and the buttons stay in the party
+  window. Elsewhere the button does not appear.
 - Video calls send your camera to each person separately, which uses a lot of upload bandwidth.
 - Custom players that are not standard web videos may not work.
 

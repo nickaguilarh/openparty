@@ -1,5 +1,12 @@
-import { CallError, type TransportProblem } from '@openparty/p2p';
-import { MAX_PEERS } from '@openparty/protocol';
+import {
+  CallError,
+  type Link,
+  LinkMonitor,
+  linkLevel,
+  type Member,
+  type TransportProblem,
+} from '@openparty/p2p';
+import { MAX_PEERS, type Reaction } from '@openparty/protocol';
 import { type Browser, browser } from 'wxt/browser';
 import { t } from '../i18n.ts';
 import {
@@ -7,15 +14,21 @@ import {
   type PartyView,
   type PersonView,
   presenceText,
+  REACTIONS_PORT,
   SIDEBAR_PORT,
+  STICKER_MS,
+  type ToReactions,
   type ToSidebar,
 } from '../messages.ts';
 import { loadSettings, saveSettings } from '../settings.ts';
 import { $, h } from '../ui/dom.ts';
 import { ChatList, connectChatForm, seatColors } from '../ui/people.ts';
+import { reactionPicker } from '../ui/reactions.ts';
 import { Row, type Seat } from '../ui/row.ts';
 import type { Controller } from './controller.ts';
 import { Floating } from './floating.ts';
+import { Mirror } from './mirror.ts';
+import { MAX_RETRIES } from './retries.ts';
 import { errorMessage } from './setup.ts';
 import { SpeechDetector } from './speech.ts';
 import { VideoTab } from './video-tab.ts';
@@ -49,14 +62,32 @@ const clock = (ms: number): string => {
 };
 
 /** The screen shown during a party. */
+/** How long friends are in the party before the window gets out of the way. */
+const TUCK_MS = 3000;
+const LINK_CHECK_MS = 3000;
+
 export class Room {
   readonly #row: Row;
   readonly #voices = new Voices($('audio'));
   readonly #floating: Floating;
+  /** The picture lent to the chat over the video. */
+  readonly #mirror: Mirror;
   readonly #chat = new ChatList($('chat'));
   readonly #speech: SpeechDetector;
   #speaking = new Set<string>();
   #sidebar: Browser.runtime.Port | undefined;
+  #tucking: ReturnType<typeof setTimeout> | undefined;
+  #tucked = false;
+  /** How many were here when a connection last failed; details show until one more arrives. */
+  #troubled: number | undefined;
+  readonly #monitor = new LinkMonitor();
+  #links = new Map<string, Link>();
+  #linkTimer: ReturnType<typeof setInterval> | undefined;
+  /** The layer over the video where reactions float. */
+  #rain: Browser.runtime.Port | undefined;
+  /** The last reaction of each person, while it shows on them. */
+  #reactions = new Map<string, { emoji: Reaction; key: string }>();
+  #reactionCount = 0;
   #lastView = '';
   #drawing = false;
   #talking = false;
@@ -82,9 +113,14 @@ export class Room {
       {
         onMic: () => $(controller.call.status.inCall ? 'mic' : 'call-join').click(),
         onCamera: () => $('camera').click(),
+        onReaction: (emoji) => controller.party.sendReaction(emoji),
       },
       () => this.draw(),
     );
+    this.#mirror = new Mirror(this.#floating, (signal) => {
+      const message: ToSidebar = { type: 'signal', signal };
+      this.#sidebar?.postMessage(message);
+    });
     this.#speech = new SpeechDetector((speaking) => {
       this.#speaking = speaking;
       const others = [...speaking].some((id) => id !== controller.party.selfId);
@@ -94,6 +130,7 @@ export class Room {
     this.#connectInvites();
     this.#connectPerson();
     this.#connectCall();
+    this.#connectReactions();
     void this.#connectSettings();
     connectChatForm($<HTMLFormElement>('chat-form'), (text) => {
       controller.party.sendChat(text);
@@ -103,8 +140,18 @@ export class Room {
     $('continue').addEventListener('click', () => controller.party.continueAnyway());
     $('leave').addEventListener('click', actions.onLeave);
     $('retry').addEventListener('click', actions.onRetry);
+    $('connection').addEventListener('toggle', () => this.draw());
+    $('connection-copy').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(this.#connectionReport());
+      $('connection-copied').textContent = t('copied');
+    });
+    $('debug-copy').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(controller.log.join('\n'));
+      $('announce').textContent = t('copied');
+    });
     $('missing-open').addEventListener('click', () => this.#openShared());
-    browser.runtime.onConnect.addListener(this.#onSidebar);
+    browser.runtime.onConnect.addListener(this.#onPageFrame);
+    this.#linkTimer = setInterval(() => void this.#checkLinks(), LINK_CHECK_MS);
     this.draw();
   }
 
@@ -121,17 +168,64 @@ export class Room {
   /** Remembers why connecting failed, to explain it while there is no party yet. */
   fail(problem: TransportProblem): void {
     this.#problem = problem;
+    this.#troubled = this.controller.party.members.length;
+    this.draw();
+  }
+
+  /** Shows a reaction over the video and on the person who sent it. Silent everywhere. */
+  react({ from, emoji }: { from: string; emoji: Reaction }): void {
+    const person = this.#people().find(({ id }) => id === from);
+    if (!person) return;
+    const key = String(++this.#reactionCount);
+    this.#reactions.set(from, { emoji, key });
+    setTimeout(() => {
+      if (this.#reactions.get(from)?.key !== key) return;
+      this.#reactions.delete(from);
+      this.draw();
+    }, STICKER_MS);
+    const message: ToReactions = { emoji, name: person.name, color: person.color };
+    this.#rain?.postMessage(message);
+    $('announce').textContent = `${person.name} ${emoji}`;
     this.draw();
   }
 
   close(): void {
-    browser.runtime.onConnect.removeListener(this.#onSidebar);
+    clearTimeout(this.#tucking);
+    clearInterval(this.#linkTimer);
+    this.#tucked = true;
+    browser.runtime.onConnect.removeListener(this.#onPageFrame);
+    this.#reactions.clear();
+    this.#rain?.disconnect();
+    this.#mirror.stop();
     this.#sidebar?.disconnect();
+    // A redraw may still be queued, and nothing can be sent through a closed port.
+    this.#sidebar = undefined;
     this.#floating.close();
     this.#speech.close();
     this.#row.update([]);
     this.#voices.update(new Map(), new Set());
     $<HTMLDialogElement>('settings').close();
+  }
+
+  async #checkLinks(): Promise<void> {
+    const { party } = this.controller;
+    const peers = party.members.map(({ id }) => id).filter((id) => id !== party.selfId);
+    this.#links = await this.#monitor.read(party.transport, peers);
+    this.draw();
+  }
+
+  #linkTo(member: Member): PersonView['link'] {
+    const link = this.#links.get(member.id);
+    if (!link) return undefined;
+    const { rttMs, loss, height } = link;
+    const together = this.controller.call.status.inCall && member.call.inCall;
+    const video = member.call.camera ? (height ?? 'voice') : 'off';
+    return {
+      level: linkLevel(link),
+      ms: rttMs,
+      loss: Math.round(loss * 100),
+      ...(together ? { video } : {}),
+    };
   }
 
   #people(): PersonView[] {
@@ -140,6 +234,7 @@ export class Room {
     const colors = seatColors(party.members.map((member) => member.profile?.color));
     return party.members.map((member, index) => {
       const name = member.profile?.nickname;
+      const link = this.#linkTo(member);
       return {
         id: member.id,
         name: member.id === party.selfId ? t('you') : (name ?? t('connecting')),
@@ -150,13 +245,15 @@ export class Room {
         duplicateName:
           name !== undefined && names.filter((other) => other === name.toLowerCase()).length > 1,
         presence: member.presence,
+        ...(link ? { link } : {}),
       };
     });
   }
 
   /** True when there is no party to show, only the reason why. */
   get #failed(): boolean {
-    const { party } = this.controller;
+    const { party, retries } = this.controller;
+    if (retries.current) return false;
     const alone = party.members.length < 2;
     return (
       this.#problem !== undefined && (!party.ready || (alone && this.#problem !== 'connect-failed'))
@@ -168,6 +265,10 @@ export class Room {
     const names = (list: PersonView[]) => list.map((person) => person.name).join(', ');
     const waiting = people.filter((person) => party.target?.waitingFor.includes(person.id));
     if (this.#failed) return { text: t('statusFailed') };
+    const { current } = this.controller.retries;
+    if (current) {
+      return { text: t('statusConnecting'), detail: t('retrying', current, MAX_RETRIES) };
+    }
     if (!party.ready) {
       return this.reply
         ? { text: t('replyTitle'), detail: t('replyText') }
@@ -237,6 +338,7 @@ export class Room {
             ? call.remote.get(person.id)?.camera
             : undefined,
         speaking: this.#speaking.has(person.id),
+        reaction: this.#reactions.get(person.id),
       };
     });
     const canInvite = party.ready && !failed && (mode === 'relay' || party.isHost);
@@ -263,6 +365,8 @@ export class Room {
     $('reply').hidden = !this.reply || party.ready || failed;
     $('conversation').hidden = failed || !party.ready || showCodes;
     $('failed').hidden = !failed;
+    this.#drawDebug(people.length, failed);
+    this.#drawConnection();
     $('control-row').hidden = !party.isHost;
     $<HTMLInputElement>('host-only').checked = party.control === 'host';
     this.#drawCall();
@@ -273,7 +377,47 @@ export class Room {
       message: party.chat.at(-1),
       call: call.status,
     });
-    this.#updateSidebar({ people, chat: party.chat, status });
+    const { inCall, mic, camera } = call.status;
+    const ready = party.ready && !this.#failed;
+    this.#updateSidebar({
+      people,
+      chat: party.chat,
+      status,
+      call: { ready, inCall, mic, camera },
+    });
+    this.#tuckAway();
+  }
+
+  #drawDebug(here: number, failed: boolean): void {
+    if (this.#troubled !== undefined && here > this.#troubled) this.#troubled = undefined;
+    const { log, retries } = this.controller;
+    $('debug').hidden = !(failed || retries.current || this.#troubled !== undefined);
+    const text = log.join('\n');
+    if ($('debug-log').textContent === text) return;
+    $('debug-log').textContent = text;
+    $('debug-log').scrollTop = $('debug-log').scrollHeight;
+  }
+
+  /** Everything about the connection, always at hand in the settings. */
+  #drawConnection(): void {
+    if (!$<HTMLDetailsElement>('connection').open) return;
+    const text = this.#connectionReport();
+    if ($('connection-log').textContent !== text) $('connection-log').textContent = text;
+  }
+
+  /** Friends are numbered, so the report can be shared without their names. */
+  #connectionReport(): string {
+    const { party, network, log } = this.controller;
+    const friends = party.members
+      .filter(({ id }) => id !== party.selfId)
+      .map(({ id }, index) => {
+        const link = this.#links.get(id);
+        const state = link
+          ? `${link.rttMs} ms, ${Math.round(link.loss * 100)} % loss`
+          : 'not measured yet';
+        return `friend ${index + 1}: ${state}`;
+      });
+    return [network, ...party.transport.diagnostics(), ...friends, '', ...log].join('\n');
   }
 
   #drawCall(): void {
@@ -291,7 +435,10 @@ export class Room {
   #select(id: string | undefined): void {
     this.#selected = id;
     this.#drawPerson(this.#people());
-    if (id) $('person-close').focus();
+    if (!id) return;
+    $('person-close').focus();
+    // With large cameras on, the options can open below the edge of the window.
+    $('person').scrollIntoView({ block: 'nearest' });
   }
 
   #connectPerson(): void {
@@ -441,17 +588,45 @@ export class Room {
 
   // Call
 
+  /** `false` when it failed, after showing why. */
+  async #attempt(action: () => Promise<void>): Promise<boolean> {
+    let done = true;
+    try {
+      await action();
+      this.showNotice('');
+    } catch (error) {
+      done = false;
+      this.showNotice(t(callText[error instanceof CallError ? error.problem : 'failed']));
+    }
+    await this.#listDevices();
+    this.draw();
+    return done;
+  }
+
+  /** The microphone and camera buttons over the video. */
+  async #callFromChat(device: 'microphone' | 'camera'): Promise<void> {
+    const { call } = this.controller;
+    const { inCall } = call.status;
+    if (inCall && device === 'microphone') return $('mic').click();
+    // The browser asks for permission in this window, so it has to be in front to be seen.
+    const granted = await navigator.permissions
+      .query({ name: device as PermissionName })
+      .then(({ state }) => state === 'granted')
+      .catch(() => false);
+    if (!granted) await this.#comeForward();
+    let done = inCall || (await this.#attempt(() => call.join()));
+    if (done && device === 'camera') {
+      const chosen = $<HTMLSelectElement>('camera-device').value || undefined;
+      done = await this.#attempt(() => call.setCamera(!call.status.camera, chosen));
+    }
+    // The reason is written in this window.
+    if (!done) await this.#comeForward();
+  }
+
   #connectCall(): void {
     const { call } = this.controller;
     const attempt = (action: () => Promise<void>) => async () => {
-      try {
-        await action();
-        this.showNotice('');
-      } catch (error) {
-        this.showNotice(t(callText[error instanceof CallError ? error.problem : 'failed']));
-      }
-      await this.#listDevices();
-      this.draw();
+      await this.#attempt(action);
     };
     const microphone = $<HTMLSelectElement>('mic-device');
     const camera = $<HTMLSelectElement>('camera-device');
@@ -579,28 +754,96 @@ export class Room {
     });
   }
 
-  // On-page chat
+  // Reactions
 
-  #onSidebar = (port: Browser.runtime.Port) => {
+  #connectReactions(): void {
+    const picker = reactionPicker((emoji) => this.controller.party.sendReaction(emoji));
+    const toggle = $<HTMLButtonElement>('react');
+    const show = (open: boolean) => {
+      $('reaction-picker').hidden = !open;
+      toggle.ariaExpanded = String(open);
+    };
+    $('reaction-picker').append(picker);
+    toggle.addEventListener('click', () => show(Boolean($('reaction-picker').hidden)));
+    $('conversation').addEventListener('keydown', ({ key }) => {
+      if (key !== 'Escape' || $('reaction-picker').hidden) return;
+      show(false);
+      toggle.focus();
+    });
+  }
+
+  // Frames we put over the video: the chat and the reactions
+
+  #onPageFrame = (port: Browser.runtime.Port) => {
     const { tab, id } = port.sender ?? {};
-    if (port.name !== SIDEBAR_PORT || id !== browser.runtime.id) return;
-    if (tab?.id !== this.controller.tab.tabId) return;
+    if (id !== browser.runtime.id || tab?.id !== this.controller.tab.tabId) return;
+    if (port.name === REACTIONS_PORT) {
+      this.#rain = port;
+      port.onDisconnect.addListener(() => {
+        if (this.#rain === port) this.#rain = undefined;
+      });
+    }
+    if (port.name !== SIDEBAR_PORT) return;
     this.#sidebar = port;
     this.#lastView = '';
     port.onMessage.addListener((raw: unknown) => {
       const message = fromSidebarSchema.safeParse(raw).data;
       if (message?.type === 'chat') this.controller.party.sendChat(message.text);
       if (message?.type === 'continue') this.controller.party.continueAnyway();
+      if (message?.type === 'reaction') this.controller.party.sendReaction(message.emoji);
+      if (message?.type === 'signal') void this.#mirror.receive(message.signal);
+      if (message?.type === 'show') void this.#comeForward();
+      if (message?.type === 'mic') void this.#callFromChat('microphone');
+      if (message?.type === 'camera') void this.#callFromChat('camera');
+      if (message?.type === 'leave') $('leave').click();
+      if (message?.type !== 'mirror') return;
+      if (message.on) void this.#mirror.start();
+      else this.#mirror.stop();
     });
     port.onDisconnect.addListener(() => {
-      if (this.#sidebar === port) this.#sidebar = undefined;
+      if (this.#sidebar !== port) return;
+      this.#sidebar = undefined;
+      this.#mirror.stop();
     });
     this.draw();
   };
 
+  /** Puts this window in front, with its Picture in Picture button ready to press. */
+  async #comeForward(): Promise<void> {
+    // Whoever asked for the window wants it to stay.
+    this.#tucked = true;
+    const { id } = await browser.windows.getCurrent();
+    if (id !== undefined) await browser.windows.update(id, { state: 'normal', focused: true });
+    $('float').focus();
+  }
+
+  /**
+   * Minimizes this window once friends are here and the chat over the video has the controls.
+   * Only once: if the person brings it back, it stays.
+   */
+  #tuckAway(): void {
+    const idle = () =>
+      !this.#tucked &&
+      this.#sidebar !== undefined &&
+      this.controller.party.members.length > 1 &&
+      !this.controller.missingVideo &&
+      !$<HTMLDialogElement>('settings').open;
+    if (this.#tucking !== undefined || !idle()) return;
+    this.#tucking = setTimeout(async () => {
+      this.#tucking = undefined;
+      if (!idle()) return;
+      const { id, type } = await browser.windows.getCurrent();
+      // Never a browser window: that one has the video in it.
+      if (id === undefined || type !== 'popup') return;
+      this.#tucked = true;
+      await browser.windows.update(id, { state: 'minimized' });
+    }, TUCK_MS);
+  }
+
   #updateSidebar(view: PartyView): void {
     if (!this.#sidebar) return;
-    const key = JSON.stringify([view.people, view.status, view.chat.at(-1)?.id, view.chat.length]);
+    const { people, status, call, chat } = view;
+    const key = JSON.stringify([people, status, call, chat.at(-1)?.id, chat.length]);
     if (key === this.#lastView) return;
     this.#lastView = key;
     const message: ToSidebar = { type: 'view', view };

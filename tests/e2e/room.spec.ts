@@ -7,6 +7,9 @@ const expectAccessible = async (page: Page) => {
   expect(violations.map(({ id, nodes }) => [id, nodes.map((node) => node.html)])).toEqual([]);
 };
 /** Saves a picture to look at when SHOTS names a folder. */
+/** How wide the first camera is drawn. */
+const cameraWidth = (page: Page) =>
+  page.evaluate(() => document.querySelector<HTMLElement>('.person.cam .figure')?.offsetWidth ?? 0);
 const shot = async (page: Page, name: string) => {
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
 };
@@ -49,6 +52,8 @@ test('the row invites, shows people and opens their options', async ({ web, pers
       ),
     )
     .toBeGreaterThan(0);
+  // A lone camera takes nearly the whole 400 px window.
+  expect(await cameraWidth(ana.party)).toBeGreaterThan(340);
   await ben.party.getByLabel('Write a message').fill('who has the popcorn?');
   await ben.party.keyboard.press('Enter');
   await expect(ana.party.locator('#chat')).toContainText('popcorn');
@@ -95,6 +100,7 @@ test('Picture in Picture shows friends, messages and controls', async ({ web, pe
       }),
     )
     .toBe(true);
+  expect(await cameraWidth(floating)).toBeGreaterThan(320);
   // The main window keeps its own row.
   await expect(ana.party.locator('#people li:not(.empty)')).toHaveCount(2);
 
@@ -109,6 +115,20 @@ test('Picture in Picture shows friends, messages and controls', async ({ web, pe
     'false',
   );
   await shot(floating, 'pip-tools');
+
+  // Reactions can be sent from the small window too, and show on whoever sent them.
+  await floating.getByRole('button', { name: 'Reactions', exact: true }).click();
+  await shot(floating, 'pip-reactions');
+  await floating.getByRole('button', { name: 'Send ❤️' }).click();
+  await expect(floating.locator('.sticker')).toHaveText('❤️');
+  await expect(ben.party.locator('#people .sticker')).toHaveText('❤️');
+  await ben.party.getByRole('button', { name: 'Reactions', exact: true }).click();
+  await ben.party.getByRole('button', { name: 'Send 👏' }).click();
+  await expect(floating.locator('.sticker')).toHaveCount(2);
+  await ana.party.waitForTimeout(700);
+  await shot(floating, 'pip-sticker');
+  await shot(ben.party, 'party-reactions');
+  await expectAccessible(ben.party);
 
   const closed = floating.waitForEvent('close');
   await floating.getByRole('button', { name: 'Back to the party window' }).click();
@@ -149,9 +169,13 @@ test('a failed connection can be tried again with the same invite', async ({ web
     await chrome.storage.local.set({ settings: broken, working: settings });
   });
   await ben.party.getByRole('button', { name: 'Join', exact: true }).click();
+  // Five retries on its own before giving up, each written down.
+  await expect(ben.party.locator('#status-detail')).toHaveText('Trying again: 1 of 5');
   await expect(ben.party.locator('#status')).toHaveText('We could not connect you', {
     timeout: 45_000,
   });
+  await expect(ben.party.locator('#debug-log')).toContainText('retry 5 of 5');
+  await expect(ben.party.locator('#debug-log')).toContainText('relay ws://localhost:9: closed');
   await shot(ben.party, 'failed');
   await expectAccessible(ben.party);
   await ben.party.evaluate(async () => {
@@ -162,6 +186,27 @@ test('a failed connection can be tried again with the same invite', async ({ web
   await expect(ben.party.locator('#code')).toHaveValue(invite);
   await ben.party.getByRole('button', { name: 'Join', exact: true }).click();
   await expect(ben.party.locator('#people li:not(.empty)')).toHaveCount(2);
+  await ana.party.locator('#leave').click();
+});
+
+test('a retry connects by itself once the relay answers', async ({ web, person }) => {
+  const [ana, ben] = await Promise.all([person('Ana'), person('Ben')]);
+  await ana.openVideo(`${web.url}/watch`);
+  await ana.host();
+  await ben.openPartyWindow(await ana.invite());
+  await ben.party.evaluate(async () => {
+    const { settings } = (await chrome.storage.local.get('settings')) as { settings: object };
+    const broken = { ...settings, relayUrls: ['ws://localhost:9'] };
+    await chrome.storage.local.set({ settings: broken, working: settings });
+  });
+  await ben.party.getByRole('button', { name: 'Join', exact: true }).click();
+  await expect(ben.party.locator('#status-detail')).toContainText('Trying again');
+  await ben.party.evaluate(async () => {
+    const { working } = await chrome.storage.local.get('working');
+    await chrome.storage.local.set({ settings: working });
+  });
+  await expect(ben.party.locator('#people li:not(.empty)')).toHaveCount(2);
+  await expect(ben.party.locator('#debug')).toBeHidden();
   await ana.party.locator('#leave').click();
 });
 

@@ -12,7 +12,7 @@ export default defineConfig({
     optional_host_permissions: ['*://*/*'],
     web_accessible_resources: [
       {
-        resources: ['sidebar.html'],
+        resources: ['sidebar.html', 'reactions.html'],
         matches: ['*://*/*'],
         // Gives the page a changing address, so sites cannot detect the extension by URL.
         ...(browser === 'chrome' ? { use_dynamic_url: true } : {}),

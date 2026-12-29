@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Calidad de la señal y del video</title>
+    <style>
+      @font-face {
+        font-family: Gabarito;
+        src: url("../brand/fonts/gabarito.woff2");
+        font-weight: 400 900;
+      }
+      @font-face {
+        font-family: "Atkinson Next";
+        src: url("../brand/fonts/atkinson-next.woff2");
+        font-weight: 200 800;
+      }
+      :root {
+        --sala: #2b4562;
+        --noche: #14212f;
+        --pantalla: #bfe1f6;
+        --papel: #f3f5f8;
+        --suave: #b9c6d6;
+        --linterna: #ffd84a;
+        --mala: #ff9b85;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 28px 20px 56px;
+        background: var(--sala);
+        color: var(--papel);
+        font:
+          14px / 20px "Atkinson Next",
+          system-ui,
+          sans-serif;
+      }
+      h1,
+      h2,
+      b {
+        font-family: Gabarito, system-ui, sans-serif;
+      }
+      h1 {
+        margin: 0 0 4px;
+        color: var(--pantalla);
+        font-size: 28px;
+        line-height: 32px;
+      }
+      h2 {
+        margin: 36px 0 2px;
+        font-size: 18px;
+      }
+      p {
+        margin: 0 0 12px;
+        color: var(--suave);
+      }
+      .pair {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        align-items: flex-start;
+      }
+      figure {
+        margin: 0;
+      }
+      figcaption {
+        margin-bottom: 6px;
+        color: var(--suave);
+        font-size: 12px;
+      }
+      .card {
+        width: 340px;
+        padding: 10px;
+        border-radius: 18px;
+        background: var(--noche);
+      }
+      .tiles {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .tile {
+        position: relative;
+        height: 122px;
+        overflow: hidden;
+        border-radius: 12px;
+        background: linear-gradient(#3a4f6d, #223247);
+      }
+      .tile::after {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        width: 66px;
+        height: 82px;
+        border-radius: 33px 33px 0 0;
+        background: var(--c);
+        transform: translateX(-50%);
+      }
+      .tile.off::after {
+        height: 34px;
+      }
+      .tag {
+        position: absolute;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 1px 8px;
+        border: 0;
+        border-radius: 999px;
+        background: #14212fd9;
+        color: var(--papel);
+        font: inherit;
+        font-size: 12px;
+        line-height: 18px;
+        white-space: nowrap;
+      }
+      .name {
+        bottom: 6px;
+        left: 6px;
+      }
+      .corner {
+        top: 6px;
+        right: 6px;
+      }
+      button.tag {
+        cursor: pointer;
+      }
+      button.tag:focus-visible {
+        outline: 2px solid var(--linterna);
+      }
+      .bars {
+        display: inline-flex;
+        gap: 2px;
+        align-items: flex-end;
+        height: 12px;
+        color: var(--pantalla);
+      }
+      .bars i {
+        width: 3px;
+        height: 4px;
+        border-radius: 1px;
+        background: currentColor;
+      }
+      .bars i:nth-child(2) {
+        height: 8px;
+      }
+      .bars i:nth-child(3) {
+        height: 12px;
+      }
+      .regular {
+        color: var(--linterna);
+      }
+      .mala {
+        color: var(--mala);
+      }
+      .bars.regular i:nth-child(3),
+      .bars.mala i:nth-child(n + 2) {
+        opacity: 0.25;
+      }
+      .detail {
+        position: absolute;
+        z-index: 2;
+        inset: 6px;
+        display: none;
+        padding: 8px 10px;
+        border-radius: 10px;
+        background: #14212ff2;
+        font-size: 12px;
+        line-height: 18px;
+      }
+      .tile.open .detail {
+        display: block;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 0 10px;
+        margin: 4px 0 0;
+      }
+      dt {
+        color: var(--suave);
+      }
+      dd {
+        margin: 0;
+        text-align: right;
+      }
+      .chat {
+        width: 300px;
+        border-radius: 20px;
+        background: var(--noche);
+        overflow: hidden;
+      }
+      .chat header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 14px;
+      }
+      .chat header b {
+        font-size: 16px;
+      }
+      .mini {
+        display: flex;
+        gap: 14px;
+        align-items: flex-end;
+        min-height: 56px;
+        padding: 0 14px 8px;
+        border-bottom: 2px solid var(--sala);
+      }
+      .mini div {
+        display: grid;
+        justify-items: center;
+        gap: 4px;
+        font-size: 11px;
+        line-height: 14px;
+      }
+      .mini u {
+        display: block;
+        width: 26px;
+        height: 32px;
+        border-radius: 13px 13px 0 0;
+        background: var(--c);
+      }
+      .rows {
+        padding: 4px 14px 10px;
+        border-bottom: 2px solid var(--sala);
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 56px auto 1fr auto;
+        gap: 8px;
+        align-items: center;
+        padding: 5px 0;
+      }
+      .row span:last-child {
+        color: var(--suave);
+        font-size: 12px;
+      }
+      .say {
+        padding: 10px 14px 14px;
+        color: var(--suave);
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px;
+        padding: 10px 14px;
+        border-radius: 12px;
+        background: var(--noche);
+      }
+      .legend div {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Calidad de la señal y del video</h1>
+    <p>Dime A, B o C. Los números son de ejemplo. Se medirían entre tú y cada persona.</p>
+    <div class="legend" id="legend"></div>
+
+    <h2>A · Solo barras, el detalle al pulsar</h2>
+    <p>Lo más limpio. Pulsa las barras de una cara para ver ms, video y pérdida.</p>
+    <div class="pair">
+      <figure><figcaption>Ventana de la party</figcaption><div class="card tiles" data-option="a"></div></figure>
+      <figure><figcaption>Chat sobre el video</figcaption><div class="chat" data-chat="a"></div></figure>
+    </div>
+
+    <h2>B · Milisegundos y calidad siempre a la vista</h2>
+    <p>Sin pulsar nada, pero cada cara lleva más texto encima.</p>
+    <div class="pair">
+      <figure><figcaption>Ventana de la party</figcaption><div class="card tiles" data-option="b"></div></figure>
+      <figure><figcaption>Chat sobre el video</figcaption><div class="chat" data-chat="b"></div></figure>
+    </div>
+
+    <h2>C · Lista aparte en el chat, caras limpias</h2>
+    <p>En la ventana solo se avisa de quien va mal. La lista completa está en el chat.</p>
+    <div class="pair">
+      <figure><figcaption>Ventana de la party</figcaption><div class="card tiles" data-option="c"></div></figure>
+      <figure><figcaption>Chat sobre el video</figcaption><div class="chat" data-chat="c"></div></figure>
+    </div>
+
+    <script>
+      const people = [
+        { name: "Tú", c: "#e8cfa5", self: true },
+        { name: "Ben", c: "#8fe388", level: "buena", ms: 48, video: "480p", loss: "0 %" },
+        { name: "Carla", c: "#8ed1f5", level: "regular", ms: 210, video: "320p", loss: "4 %" },
+        { name: "Diego", c: "#f5a3c7", level: "mala", ms: 480, video: "Solo voz", loss: "11 %", off: true },
+      ];
+      const word = { buena: "Buena", regular: "Regular", mala: "Mala" };
+      const bars = (level) =>
+        `<span class="bars ${level}" role="img" aria-label="Señal ${word[level].toLowerCase()}"><i></i><i></i><i></i></span>`;
+
+      document.getElementById("legend").innerHTML = [
+        ["buena", "menos de 150 ms y 2 % de pérdida"],
+        ["regular", "hasta 300 ms u 8 %"],
+        ["mala", "más que eso"],
+      ]
+        .map(([level, text]) => `<div>${bars(level)}<span><b>${word[level]}</b>: ${text}</span></div>`)
+        .join("");
+
+      function corner(option, p) {
+        if (p.self) return "";
+        if (option === "a") {
+          return `<button type="button" class="tag corner" aria-label="Ver la señal de ${p.name}">${bars(p.level)}</button>
+            <div class="detail"><b class="${p.level}">${word[p.level]}</b>
+              <dl><dt>Latencia</dt><dd>${p.ms} ms</dd><dt>Video</dt><dd>${p.video}</dd><dt>Pérdida</dt><dd>${p.loss}</dd></dl></div>`;
+        }
+        if (option === "b") {
+          return `<span class="tag corner">${bars(p.level)}${p.ms} ms · ${p.video}</span>`;
+        }
+        if (p.level === "buena") return "";
+        return `<span class="tag corner">${bars(p.level)}${p.level === "mala" ? "Señal mala" : "Señal regular"}</span>`;
+      }
+
+      for (const box of document.querySelectorAll("[data-option]")) {
+        const option = box.dataset.option;
+        box.innerHTML = people
+          .map(
+            (p) => `<div class="tile ${p.off ? "off" : ""}" style="--c:${p.c}">
+              <span class="tag name">${p.name}</span>${corner(option, p)}</div>`,
+          )
+          .join("");
+      }
+
+      for (const chat of document.querySelectorAll("[data-chat]")) {
+        const option = chat.dataset.chat;
+        const faces = people
+          .map((p) => {
+            let under = p.name;
+            if (option === "a" && !p.self) under = bars(p.level);
+            if (option === "b" && !p.self) under = `<span class="${p.level}">${p.ms} ms</span>`;
+            return `<div style="--c:${p.c}" title="${p.name}"><u></u>${under}</div>`;
+          })
+          .join("");
+        const rows = people
+          .filter((p) => !p.self)
+          .map(
+            (p) => `<div class="row"><b>${p.name}</b>${bars(p.level)}<span>${p.ms} ms</span><span>${p.video}</span></div>`,
+          )
+          .join("");
+        chat.innerHTML = `<header><b>Reproduciendo</b><span>✕</span></header>
+          <div class="mini">${faces}</div>
+          ${option === "c" ? `<div class="rows">${rows}</div>` : ""}
+          <div class="say">La conversación aparecerá aquí.</div>`;
+      }
+
+      document.addEventListener("click", (event) => {
+        const button = event.target.closest("button.tag");
+        const tile = event.target.closest(".tile");
+        for (const each of document.querySelectorAll(".tile.open")) each.classList.remove("open");
+        if (button) tile.classList.add("open");
+      });
+      // Carla starts open, to show what a press gives.
+      document.querySelectorAll('[data-option="a"] .tile')[2].classList.add("open");
+    </script>
+  </body>
+</html>

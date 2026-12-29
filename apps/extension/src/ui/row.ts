@@ -1,6 +1,7 @@
 import { t } from '../i18n.ts';
 import type { PersonView } from '../messages.ts';
 import { h } from './dom.ts';
+import { bars, levelText, linkDetail } from './link.ts';
 import { faceElement } from './people.ts';
 
 export interface Seat {
@@ -9,6 +10,8 @@ export interface Seat {
   state: string;
   camera?: MediaStream | undefined;
   speaking?: boolean;
+  /** Shown on the person for a moment. A new key shows it again. */
+  reaction?: { emoji: string; key: string } | undefined;
 }
 
 interface RowActions {
@@ -19,6 +22,27 @@ interface RowActions {
 // Everyone has their own height, given by their place in the row.
 const HEIGHTS = [112, 128, 118, 132];
 
+/** How a camera is drawn once somebody turns one on. `inset` is our own face over a friend's. */
+export type Tile = 'wide' | 'half' | 'inset';
+
+/** Cameras are drawn as large as their number allows. Takes only the people with one on. */
+export function cameraTiles(cameras: readonly { id: string; self: boolean }[]): Map<string, Tile> {
+  const others = cameras.filter(({ self }) => !self);
+  const own = cameras.filter(({ self }) => self);
+  // With a single friend, they get the whole space and we only need to check our own picture.
+  const inset = others.length === 1 && own.length === 1;
+  return new Map(
+    [...others, ...own].map(({ id, self }, index) => {
+      if (inset && self) return [id, 'inset'];
+      if (cameras.length < 3 || (cameras.length === 3 && index === 0)) return [id, 'wide'];
+      return [id, 'half'];
+    }),
+  );
+}
+
+const count = (tiles: Map<string, Tile>, tile: Tile) =>
+  [...tiles.values()].filter((each) => each === tile).length;
+
 /** One person in front of the screen. Reused between updates, so video never restarts. */
 class Figure {
   readonly element: HTMLLIElement;
@@ -28,8 +52,15 @@ class Figure {
   readonly #state = h('span', { className: 'state' });
   #face: HTMLElement | undefined;
   #faceKey = '';
+  #sticker: HTMLElement | undefined;
+  #stickerKey: string | undefined;
+  #link: HTMLElement | undefined;
+  #detail: HTMLElement | undefined;
+  #linkKey = '';
+  readonly #pressable: boolean;
 
   constructor(self: boolean, onSelect: (() => void) | undefined) {
+    this.#pressable = onSelect !== undefined;
     this.#figure = onSelect
       ? h('button', { type: 'button', className: 'figure' }, this.#video)
       : h('span', { className: 'figure' }, this.#video);
@@ -38,14 +69,32 @@ class Figure {
     this.element = h('li', { className: 'person' }, this.#figure, this.#name, this.#state);
   }
 
-  update({ person, state, camera, speaking = false }: Seat, index: number): void {
+  update(
+    { person, state, camera, speaking = false, reaction }: Seat,
+    index: number,
+    tile: Tile | undefined,
+  ): void {
     const { classList, style, dataset } = this.element;
     style.setProperty('--c', person.color);
     style.setProperty('--tall', `${HEIGHTS[index % HEIGHTS.length]}px`);
     dataset.presence = person.presence;
     classList.toggle('loading', person.presence !== 'ready');
     classList.toggle('cam', camera !== undefined);
+    classList.toggle('self', person.self);
+    if (tile) dataset.tile = tile;
+    else delete dataset.tile;
     classList.toggle('speaking', speaking);
+
+    if (reaction?.key !== this.#stickerKey) {
+      this.#stickerKey = reaction?.key;
+      this.#sticker?.remove();
+      this.#sticker =
+        reaction &&
+        h('span', { className: 'sticker', attrs: { 'aria-hidden': 'true' } }, reaction.emoji);
+      if (this.#sticker) this.element.append(this.#sticker);
+    }
+
+    this.#updateLink(person);
 
     const faceKey = person.avatar ?? person.name;
     if (faceKey !== this.#faceKey) {
@@ -66,6 +115,44 @@ class Figure {
       const notes = [person.name, person.host && t('host'), state];
       this.#figure.ariaLabel = notes.filter(Boolean).join(', ');
     }
+  }
+
+  /** Signal bars in the corner; pressing them shows the numbers. */
+  #updateLink({ name, link }: PersonView): void {
+    const key = link ? JSON.stringify([name, link]) : '';
+    if (key === this.#linkKey) return;
+    this.#linkKey = key;
+    if (!link) {
+      this.#link?.remove();
+      this.#detail?.remove();
+      this.#link = this.#detail = undefined;
+      return;
+    }
+    if (!this.#link) {
+      // Where nothing can be pressed, the bars only show.
+      this.#link = this.#pressable
+        ? h('button', { type: 'button', className: 'link' })
+        : h('span', { className: 'link', attrs: { role: 'img' } });
+      this.element.append(this.#link);
+      if (this.#pressable) this.#addDetail(this.#link);
+    }
+    this.#link.ariaLabel = t('signalOf', name, t(levelText[link.level]));
+    this.#link.replaceChildren(bars(link.level));
+    this.#detail?.replaceChildren(...linkDetail(link));
+  }
+
+  #addDetail(button: HTMLElement): void {
+    const detail = h('div', { className: 'link-detail', hidden: true });
+    const show = (open: boolean) => {
+      detail.hidden = !open;
+      button.ariaExpanded = String(open);
+    };
+    show(false);
+    button.addEventListener('click', () => show(detail.hidden === true));
+    detail.addEventListener('click', () => show(false));
+    button.addEventListener('blur', () => show(false));
+    this.#detail = detail;
+    this.element.append(detail);
   }
 
   destroy(): void {
@@ -92,6 +179,7 @@ export class Row {
       figure.destroy();
       this.#figures.delete(id);
     }
+    const cameras = cameraTiles(seats.filter(({ camera }) => camera).map(({ person }) => person));
     seats.forEach((seat, index) => {
       const { id, self } = seat.person;
       let figure = this.#figures.get(id);
@@ -102,7 +190,7 @@ export class Row {
         // In the document before its camera starts, or the video would not play.
         this.list.insertBefore(figure.element, this.#free[0] ?? null);
       }
-      figure.update(seat, index);
+      figure.update(seat, index, cameras.get(id));
     });
     while (this.#free.length > freeSeats) this.#free.pop()?.remove();
     while (this.#free.length < freeSeats) {
@@ -113,8 +201,18 @@ export class Row {
     const first = this.#free[0]?.querySelector('button');
     if (first) first.ariaLabel = inviteLabel;
     const total = seats.length + freeSeats;
-    this.list.classList.toggle('rows', total > 4);
-    this.list.classList.toggle('full', total === 4);
+    const stage = cameras.size > 0;
+    this.list.classList.toggle('stage', stage);
+    this.list.classList.toggle('rows', !stage && total > 4);
+    this.list.classList.toggle('full', !stage && total === 4);
+    if (stage) {
+      // The small window divides its height between these.
+      const rows = count(cameras, 'wide') + Math.ceil(count(cameras, 'half') / 2);
+      this.list.style.setProperty('--rows', String(rows));
+      this.list.dataset.cameras = String(cameras.size);
+    }
+    this.list.classList.toggle('inset', count(cameras, 'inset') > 0);
+    this.list.classList.toggle('bench', stage && (seats.length > cameras.size || freeSeats > 0));
   }
 
   /** Every free seat invites, but the keyboard and screen readers need only the first. */

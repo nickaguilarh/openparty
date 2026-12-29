@@ -40,6 +40,7 @@ function end(reason: EndReason) {
 
 const events: ControllerEvents = {
   onChange: () => room?.draw(),
+  onReaction: (reaction) => room?.react(reaction),
   onProblem: (problem) => {
     // Someone else failing to connect is not a problem while our own party works.
     if (problem === 'relay-failed' && (controller?.party.members.length ?? 0) > 1) return;

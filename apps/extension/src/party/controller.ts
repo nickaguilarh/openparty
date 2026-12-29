@@ -11,6 +11,7 @@ import {
   decodeInvite,
   encodeInvite,
   type Profile,
+  type Reaction,
   type RelayInvite,
   randomToken,
 } from '@openparty/protocol';
@@ -18,6 +19,7 @@ import { isSameVideo, parseWebUrl, siteFor } from '../adapters/registry.ts';
 import type { MessageKey } from '../i18n.ts';
 import type { FromPlayer } from '../messages.ts';
 import { loadSettings, type Settings, toNetworkConfig } from '../settings.ts';
+import { Retries } from './retries.ts';
 import { VideoTab } from './video-tab.ts';
 
 type Identity = Awaited<ReturnType<typeof createIdentity>>;
@@ -25,6 +27,7 @@ export type EndReason = 'removed' | 'version' | 'full' | 'left';
 
 export interface ControllerEvents {
   onChange: () => void;
+  onReaction: (reaction: { from: string; emoji: Reaction }) => void;
   onProblem: (problem: TransportProblem) => void;
   onEnded: (reason: EndReason) => void;
 }
@@ -37,10 +40,27 @@ export class Controller {
   invite: string | undefined;
   blocked = false;
   driftMs = 0;
+  /** What happened while connecting, newest last. Shown when it fails. */
+  readonly log: string[] = [];
+  /** The servers the current connection was made with. */
+  network = '';
+  #people = 1;
+  readonly retries = new Retries({
+    // Someone alone has nobody to hear from, so a reachable relay is the most to expect.
+    connected: () => {
+      const { transport, ready, members } = this.party;
+      const reachable = !(transport instanceof RelayTransport) || transport.online;
+      return ready && (members.length > 1 || reachable);
+    },
+    again: () => this.#reconnect(),
+    gaveUp: () => this.events.onProblem('connect-failed'),
+    note: (text) => this.#note(text),
+  });
   /** What the video tab shows now. */
   page: { url: string; title: string } | undefined;
 
   #identity: Identity | undefined;
+  #room: { room: string; password: string } | undefined;
   #playerActive = false;
 
   private constructor(
@@ -149,6 +169,7 @@ export class Controller {
   }
 
   async leave(): Promise<void> {
+    this.retries.stop();
     this.call.close();
     this.tab.close();
     await this.party.leave();
@@ -160,11 +181,19 @@ export class Controller {
     this.call = new Call(this.party);
     this.call.on('change', this.events.onChange);
     this.party.on('chat', this.events.onChange);
+    this.party.on('reaction', this.events.onReaction);
     this.party.on('target', () => {
       this.#pushTarget();
       this.events.onChange();
     });
     this.party.on('change', () => {
+      const people = this.party.members.length;
+      if (this.party.ready && people !== this.#people) {
+        this.#people = people;
+        this.#note(`people in the party: ${people}`);
+      }
+      // A guest is in once the host has let them in; the host hears when a friend arrives.
+      if (this.party.ready && this.party.members.length > 1) this.retries.succeed();
       void this.#followVideo();
       this.#pushTarget();
       this.events.onChange();
@@ -174,10 +203,56 @@ export class Controller {
       this.events.onEnded(reason);
     });
     this.party.on('rekey', (room) => void this.#changeRoom(room));
+    const how = this.mode === 'relay' ? '' : ' with codes';
+    this.network = this.#network();
+    this.#note(`${hostId ? 'joining' : 'hosting'}${how}; ${this.network}`);
+    if (hostId && this.mode === 'relay') this.retries.watch();
+  }
+
+  #network(): string {
+    const { iceServers, relayUrls } = toNetworkConfig(this.settings);
+    const servers = iceServers.flatMap(({ urls }) => urls).join(', ');
+    return `ICE: ${servers || 'none'}; relays: ${relayUrls?.join(', ') || 'default'}`;
+  }
+
+  #note(text: string): void {
+    const line = `${new Date().toLocaleTimeString()} ${text}`;
+    console.info('[OpenParty]', line);
+    this.log.push(line);
+    if (this.log.length > 100) this.log.shift();
+    this.events.onChange();
+  }
+
+  /** Joins the same room again, with the settings as they are now. */
+  async #reconnect(): Promise<void> {
+    if (!this.#room) return;
+    const room = this.#room;
+    this.settings = await loadSettings();
+    this.network = this.#network();
+    this.#note(this.network);
+    await this.party.reconnect(() => {
+      const transport = this.#relayTransport(room);
+      this.#watch(transport);
+      return transport;
+    });
   }
 
   #watch(transport: Transport): void {
-    transport.on('problem', this.events.onProblem);
+    transport.on('debug', (text) => this.#note(text));
+    transport.on('problem', (problem) => {
+      this.#note(`problem: ${problem}`);
+      for (const line of transport.diagnostics()) this.#note(line);
+      // Only our own way in is worth retrying: not a friend's, and not a full or locked room.
+      const retryable = problem === 'relay-failed' || problem === 'connect-failed';
+      const outside =
+        !this.party.ready || (problem === 'relay-failed' && this.party.members.length < 2);
+      if (retryable && outside) {
+        // A host is in their own party from the start, so only a failure begins the count.
+        if (this.party.isHost && this.retries.current === 0) this.retries.watch();
+        if (this.retries.fail()) return;
+      }
+      this.events.onProblem(problem);
+    });
   }
 
   #manual(): ManualTransport {
@@ -187,6 +262,7 @@ export class Controller {
   }
 
   #relayTransport(room: { room: string; password: string }): RelayTransport {
+    this.#room = { room: room.room, password: room.password };
     if (!this.#identity) throw new Error('no-identity');
     return new RelayTransport(room, this.#identity, toNetworkConfig(this.settings));
   }

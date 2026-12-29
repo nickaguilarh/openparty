@@ -4,16 +4,19 @@ OpenParty has no server, accounts, analytics or ads. Its developers receive noth
 
 ## Who sees what
 
-| Who                              | What they can see                                                                       |
-| -------------------------------- | --------------------------------------------------------------------------------------- |
-| People in your party             | Your IP address, nickname, picture, color, chat, playback, and your call if you join it |
-| Public relays                    | Your IP address, when you connect, and encrypted connection details                     |
-| STUN server                      | Your IP address                                                                         |
-| Your TURN server, if you add one | Your IP address and encrypted traffic                                                   |
-| The video site                   | What it normally sees, and that something was added to its page                         |
+| Who                              | What they can see                                                                                  |
+| -------------------------------- | -------------------------------------------------------------------------------------------------- |
+| People in your party             | Your IP address, nickname, picture, color, chat, reactions, playback, and your call if you join it |
+| Public relays                    | Your IP address, when you connect, and encrypted connection details                                |
+| STUN server                      | Your IP address                                                                                    |
+| Your TURN server, if you add one | Your IP address and encrypted traffic                                                              |
+| The video site                   | What it normally sees, and that something was added to its page                                    |
 
 Relays and STUN servers cannot see your nickname, chat, video address or calls. WebRTC encrypts
 all of that between browsers.
+
+The Picture in Picture button of the chat over the video copies your friends' cameras into that
+chat, over a connection that never leaves your computer. The video site cannot see inside it.
 
 ## What is stored
 
@@ -26,8 +29,8 @@ Each party uses a new random identity, so people cannot link you between parties
 ## Services contacted
 
 - **STUN:** `stun.cloudflare.com`, to discover your public address.
-- **Relays:** about five of the public Nostr relays that come with
-  [Trystero](https://github.com/dmotz/trystero), chosen by the party's room.
+- **Relays:** five public Nostr relays, the same for every party: `relay.primal.net`, `nos.lol`,
+  `relay.ditto.pub`, `relay.guggero.org` and `relay.nostrhub.fr`.
 
 You can replace both in _Settings_. Manual codes use no relays. OpenParty does not control these
 services, and they have their own privacy rules.

@@ -9,7 +9,12 @@ Automated browsers cannot sign in to paid sites or answer Safari's prompts. Mark
 2. Start a party on any page with a video. The party window must open and show your name.
 3. Join from Chrome. Play, pause and seek from both sides.
 4. Join the call in both, turn on both cameras, and check that you see and hear each other.
-5. Leave the party window behind other windows for five minutes. The party must stay connected.
+5. In Safari, press Picture in Picture. A floating video must show your friend large and you
+   small. Send a message from Chrome: it must appear in the floating video.
+6. With it still open, cover the party window with a full-screen film for one minute. The
+   faces must keep moving, and camera changes and new messages must still appear.
+7. Close the floating video from its own button, then open it again.
+8. Leave the party window behind other windows for five minutes. The party must stay connected.
 
 ## Each site (about 5 minutes per browser)
 
@@ -21,6 +26,35 @@ Use two profiles or two people, each with their own account.
 4. Let the next episode start. The guest must follow it.
 5. In full screen, open the chat with a click. It must not cover the player's controls.
    In Chrome, also open Picture in Picture: your friends must stay visible above the film.
+
+## Reactions and the chat over the video (about 3 minutes per browser)
+
+1. Send each reaction from the party window and from the chat over the video. They must float up
+   the right side of the film on both sides, and the film's volume must not change. Send one more
+   after a minute without any: Safari once closed the idle connection.
+2. Open the chat and press its Picture in Picture button. Your friends must float above the film,
+   and stay after closing the chat. In Safari, if nothing floats, the party window must come
+   forward.
+3. Drag the chat by its bubble and by its header, then reload the page: it must stay there.
+4. Repeat in full screen. The player's controls must stay clear.
+5. With the video itself in full screen (its own button on a plain video), reactions must still
+   float up. The chat is hidden there.
+6. Once a friend joins, the party window must minimize by itself. From the chat over the video,
+   turn the microphone and camera on and off, open the window again, and leave (two presses).
+7. In a browser that has not yet allowed the microphone, press it in the chat: the party window
+   must come forward with the question.
+
+## Signal quality (about 2 minutes, between two networks)
+
+1. Signal bars must appear on your friend in the party window and under their figure in the chat.
+2. Press the bars in the window: delay and loss must show and change over time, and in a call
+   also the size of their video, or that their camera is off.
+
+## Failed connections (about 3 minutes)
+
+1. Turn the network off and join with an invite. The window must show *Trying again* and the
+   connection details, then give up after five retries.
+2. Repeat, turning the network back on during a retry: it must connect by itself.
 
 ## Two networks (about 5 minutes)
 

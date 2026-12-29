@@ -126,6 +126,64 @@
   "answerInstead": {
     "message": "Ese es un código de respuesta. Lo debe pegar tu anfitrión, no tú."
   },
+  "confirmLeave": {
+    "message": "¿Salir?"
+  },
+  "openWindow": {
+    "message": "Abrir la ventana de la party"
+  },
+  "signalGood": {
+    "message": "Buena"
+  },
+  "signalFair": {
+    "message": "Regular"
+  },
+  "signalPoor": {
+    "message": "Mala"
+  },
+  "latency": {
+    "message": "Latencia"
+  },
+  "video": {
+    "message": "Video"
+  },
+  "loss": {
+    "message": "Pérdida"
+  },
+  "cameraOff": {
+    "message": "Cámara apagada"
+  },
+  "voiceOnly": {
+    "message": "Solo voz"
+  },
+  "signalOf": {
+    "message": "Señal con $ARG1$: $ARG2$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "retrying": {
+    "message": "Reintentando: $ARG1$ de $ARG2$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "debugTitle": {
+    "message": "Detalles de la conexión"
+  },
+  "debugCopy": {
+    "message": "Copiar detalles"
+  },
   "leave": {
     "message": "Salir"
   },
@@ -267,6 +325,9 @@
   },
   "floatTiles": {
     "message": "Picture in Picture"
+  },
+  "floatMicOff": {
+    "message": "Tu micrófono está apagado"
   },
   "callHint": {
     "message": "Tu cámara queda apagada hasta que la enciendas. Los audífonos evitan el eco."
@@ -487,5 +548,19 @@
         "content": "$2"
       }
     }
+  },
+  "reactions": {
+    "message": "Reacciones"
+  },
+  "sendReaction": {
+    "message": "Enviar $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "moveChat": {
+    "message": "Mover el chat. Arrástralo o usa las flechas"
   }
 }

@@ -126,6 +126,64 @@
   "answerInstead": {
     "message": "That is a reply code. Your host needs to paste it, not you."
   },
+  "confirmLeave": {
+    "message": "Leave?"
+  },
+  "openWindow": {
+    "message": "Open the party window"
+  },
+  "signalGood": {
+    "message": "Good"
+  },
+  "signalFair": {
+    "message": "Fair"
+  },
+  "signalPoor": {
+    "message": "Poor"
+  },
+  "latency": {
+    "message": "Latency"
+  },
+  "video": {
+    "message": "Video"
+  },
+  "loss": {
+    "message": "Loss"
+  },
+  "cameraOff": {
+    "message": "Camera off"
+  },
+  "voiceOnly": {
+    "message": "Voice only"
+  },
+  "signalOf": {
+    "message": "Signal with $ARG1$: $ARG2$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "retrying": {
+    "message": "Trying again: $ARG1$ of $ARG2$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "debugTitle": {
+    "message": "Connection details"
+  },
+  "debugCopy": {
+    "message": "Copy details"
+  },
   "leave": {
     "message": "Leave"
   },
@@ -267,6 +325,9 @@
   },
   "floatTiles": {
     "message": "Picture in Picture"
+  },
+  "floatMicOff": {
+    "message": "Your microphone is off"
   },
   "callHint": {
     "message": "Your camera stays off until you turn it on. Headphones avoid echo."
@@ -487,5 +548,19 @@
         "content": "$2"
       }
     }
+  },
+  "reactions": {
+    "message": "Reactions"
+  },
+  "sendReaction": {
+    "message": "Send $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "moveChat": {
+    "message": "Move the chat. Drag it, or use the arrow keys"
   }
 }

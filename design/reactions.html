@@ -1,0 +1,751 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Reacciones sobre la película</title>
+    <style>
+      @font-face {
+        font-family: Gabarito;
+        src: url("../brand/fonts/gabarito.woff2");
+        font-weight: 400 900;
+      }
+      @font-face {
+        font-family: "Atkinson Next";
+        src: url("../brand/fonts/atkinson-next.woff2");
+        font-weight: 200 800;
+      }
+      :root {
+        --sala: #2b4562;
+        --noche: #14212f;
+        --pantalla: #bfe1f6;
+        --papel: #f3f5f8;
+        --suave: #b9c6d6;
+        --arena: #e8cfa6;
+        --violeta: #c6a6ff;
+        --verde: #8fe388;
+        --azul: #7aa7ff;
+        --controles: 44px;
+        --emoji: clamp(28px, 6cqw, 50px);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 32px 20px 56px;
+        background: var(--sala);
+        color: var(--papel);
+        font:
+          15px / 22px "Atkinson Next",
+          system-ui,
+          sans-serif;
+      }
+      h1,
+      h2,
+      button,
+      .who,
+      .count {
+        font-family: Gabarito, system-ui, sans-serif;
+      }
+      h1 {
+        margin: 0 0 4px;
+        color: var(--pantalla);
+        font-size: 30px;
+        line-height: 34px;
+      }
+      h2 {
+        margin: 36px 0 2px;
+        font-size: 18px;
+        line-height: 22px;
+      }
+      p {
+        margin: 0 0 12px;
+        color: var(--suave);
+      }
+
+      /* La película: un paisaje dibujado, solo de relleno */
+      .stage {
+        position: relative;
+        aspect-ratio: 16 / 9;
+        overflow: hidden;
+        border-radius: 14px;
+        container-type: size;
+        background: linear-gradient(#0d1524, #3a3560 55%, #b7687a 78%, #e79a6d);
+      }
+      .moon,
+      .hill,
+      .house,
+      .house::before,
+      .house::after {
+        position: absolute;
+      }
+      .moon {
+        top: 14cqh;
+        left: 44cqw;
+        width: 9cqw;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: #f6ead2;
+        box-shadow: 0 0 6cqw #f6ead288;
+      }
+      .hill {
+        bottom: -30cqh;
+        width: 90cqw;
+        height: 62cqh;
+        border-radius: 50%;
+        background: #2a2240;
+      }
+      .hill + .hill {
+        right: -25cqw;
+        height: 54cqh;
+        background: #191530;
+      }
+      .hill:first-of-type {
+        left: -22cqw;
+      }
+      .house {
+        bottom: 30cqh;
+        left: 46cqw;
+        width: 9cqw;
+        height: 11cqh;
+        background: #100d20;
+      }
+      .house::before {
+        content: "";
+        inset: -7cqh -1cqw 100%;
+        background: inherit;
+        clip-path: polygon(50% 0, 100% 100%, 0 100%);
+      }
+      .house::after {
+        content: "";
+        top: 3cqh;
+        left: 2cqw;
+        width: 2cqw;
+        height: 4cqh;
+        background: #ffd98a;
+      }
+      .controls {
+        position: absolute;
+        inset: auto 0 0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: var(--controles);
+        padding: 0 14px;
+        background: #0009;
+        font-size: 13px;
+      }
+      .controls i {
+        height: 14px;
+        border-right: 4px solid var(--papel);
+        border-left: 4px solid var(--papel);
+        width: 12px;
+      }
+      .controls b {
+        flex: 1;
+        height: 4px;
+        border-radius: 2px;
+        background: linear-gradient(90deg, var(--papel) 38%, #fff5 38%);
+      }
+
+      /* La capa de reacciones termina donde empiezan los controles */
+      .layer {
+        position: absolute;
+        inset: 0 0 var(--controles);
+        overflow: hidden;
+        pointer-events: none;
+      }
+      .emoji {
+        display: block;
+        font-size: var(--emoji);
+        line-height: 1.15;
+        filter: drop-shadow(0 3px 6px #0008);
+      }
+      .who {
+        display: inline-block;
+        padding: 1px 9px;
+        border-radius: 999px;
+        background: var(--noche);
+        color: var(--c);
+        font-size: clamp(11px, 1.8cqw, 14px);
+        font-weight: 700;
+        line-height: 1.5;
+        white-space: nowrap;
+      }
+
+      /* A. Suben */
+      .rise {
+        position: absolute;
+        right: var(--x);
+        bottom: 6px;
+        display: grid;
+        justify-items: center;
+        opacity: 0;
+        animation: rise 4.8s linear var(--d, 0s) infinite both;
+      }
+      @keyframes rise {
+        0% {
+          opacity: 0;
+          transform: translate(0, 30px) scale(0.4);
+        }
+        8% {
+          opacity: 1;
+          transform: translate(0, -2cqh) scale(1.2);
+        }
+        15% {
+          transform: translate(-6px, -8cqh) scale(1);
+        }
+        40% {
+          transform: translate(-18px, -28cqh);
+        }
+        65% {
+          opacity: 1;
+          transform: translate(4px, -46cqh);
+        }
+        100% {
+          opacity: 0;
+          transform: translate(-10px, -68cqh) scale(0.9);
+        }
+      }
+
+      /* B. Desde la fila */
+      .fan {
+        position: absolute;
+        bottom: 0;
+        left: var(--l, auto);
+        right: var(--r, auto);
+        display: grid;
+        justify-items: center;
+        width: clamp(46px, 10cqw, 84px);
+        transform: translateY(110%);
+        animation: peek 6s ease-out var(--d, 0s) infinite both;
+      }
+      .fan .emoji {
+        margin-bottom: 8px;
+        animation: pop 6s ease-out var(--d, 0s) infinite both;
+      }
+      .head {
+        display: grid;
+        justify-items: center;
+        width: 100%;
+        height: var(--tall);
+        padding-top: 8px;
+        border-radius: 999px 999px 0 0;
+        background: var(--c);
+        box-shadow: 0 0 0 5px var(--noche);
+      }
+      .head .who {
+        align-self: start;
+        margin-top: 8px;
+        padding: 0;
+        background: none;
+        color: var(--noche);
+        font-weight: 800;
+      }
+      @keyframes peek {
+        0% {
+          transform: translateY(110%);
+        }
+        9% {
+          transform: translateY(-5%);
+        }
+        13%,
+        66% {
+          transform: translateY(0);
+        }
+        78%,
+        100% {
+          transform: translateY(110%);
+        }
+      }
+      @keyframes pop {
+        0%,
+        9% {
+          opacity: 0;
+          transform: scale(0);
+        }
+        15% {
+          opacity: 1;
+          transform: scale(1.45) rotate(-10deg);
+        }
+        20% {
+          transform: scale(1) rotate(6deg);
+        }
+        26% {
+          transform: rotate(0);
+        }
+        55% {
+          opacity: 1;
+          transform: translateY(-8px);
+        }
+        66%,
+        100% {
+          opacity: 0;
+          transform: translateY(-18px);
+        }
+      }
+
+      /* C. Sello en la esquina */
+      .stamp {
+        position: absolute;
+        top: 6cqh;
+        left: 3cqw;
+        display: grid;
+        justify-items: center;
+        width: clamp(96px, 20cqw, 170px);
+        opacity: 0;
+        animation: stamp 9s ease-out var(--d, 0s) infinite both;
+      }
+      .burst {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 1.9em;
+        height: 1.7em;
+        font-size: clamp(40px, 8cqw, 68px);
+      }
+      .burst .emoji {
+        font-size: 1em;
+      }
+      /* Los arcos de la marca: la voz de quien reacciona */
+      .burst::before,
+      .burst::after {
+        content: "";
+        position: absolute;
+        bottom: 0.55em;
+        left: 50%;
+        width: 1.35em;
+        height: 0.7em;
+        border: 3px solid var(--c);
+        border-bottom: 0;
+        border-radius: 999px 999px 0 0;
+        transform: translateX(-50%);
+        animation: arc 1.2s ease-out infinite;
+      }
+      .burst::after {
+        animation-delay: 0.45s;
+      }
+      .count {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        padding: 0 7px;
+        border-radius: 999px;
+        background: var(--pantalla);
+        color: var(--noche);
+        font-size: clamp(13px, 2.4cqw, 18px);
+        font-weight: 800;
+        line-height: 1.4;
+      }
+      .count:empty {
+        display: none;
+      }
+      @keyframes stamp {
+        0% {
+          opacity: 0;
+          transform: scale(0.2) rotate(-20deg);
+        }
+        4% {
+          opacity: 1;
+          transform: scale(1.2) rotate(6deg);
+        }
+        7%,
+        28% {
+          opacity: 1;
+          transform: scale(1) rotate(0);
+        }
+        33%,
+        100% {
+          opacity: 0;
+          transform: scale(0.7) translateY(-14px);
+        }
+      }
+      @keyframes arc {
+        0% {
+          opacity: 1;
+          transform: translateX(-50%) scale(0.8);
+        }
+        100% {
+          opacity: 0;
+          transform: translateX(-50%) scale(1.6);
+        }
+      }
+
+      /* Una reacción enviada con un botón: una sola vez */
+      .once,
+      .once .emoji {
+        animation-iteration-count: 1;
+        animation-delay: 0s;
+      }
+      .stamp.once {
+        animation-duration: 9s;
+      }
+
+      /* Selector de reacciones */
+      .picker {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 10px;
+      }
+      .picker button,
+      .mini span {
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border: 0;
+        border-radius: 14px;
+        background: var(--noche);
+        font-size: 22px;
+        cursor: pointer;
+      }
+      .picker button:hover {
+        box-shadow: inset 0 0 0 2px var(--pantalla);
+      }
+      .picker button:focus-visible {
+        outline: 3px solid var(--papel);
+        outline-offset: 2px;
+      }
+
+      /* En la cámara de un amigo */
+      .extra {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 32px;
+        align-items: flex-start;
+      }
+      .extra > div {
+        flex: 1 1 320px;
+      }
+      .cam {
+        position: relative;
+        width: 100%;
+        max-width: 368px;
+        aspect-ratio: 4 / 3;
+        margin-top: 24px;
+        border: 3px solid var(--violeta);
+        border-radius: 72px 72px 14px 14px;
+        background: #56616e;
+        container-type: inline-size;
+        --emoji: 52px;
+      }
+      .cam .face {
+        position: absolute;
+        bottom: 22%;
+        left: 50%;
+        width: 26%;
+        aspect-ratio: 4 / 5;
+        border-top: 20px solid #1c1512;
+        border-radius: 50%;
+        background: #c99673;
+        transform: translateX(-50%);
+      }
+      .cam .body {
+        position: absolute;
+        bottom: 0;
+        left: 22%;
+        width: 56%;
+        height: 26%;
+        border-radius: 999px 999px 0 0;
+        background: var(--violeta);
+      }
+      .cam > .who {
+        position: absolute;
+        bottom: 10px;
+        left: 10px;
+        color: var(--violeta);
+        font-size: 14px;
+      }
+      .sticker {
+        position: absolute;
+        top: -18px;
+        right: -6px;
+        animation: sticker 3.6s ease-out infinite both;
+      }
+      @keyframes sticker {
+        0% {
+          opacity: 0;
+          transform: scale(0) rotate(-30deg);
+        }
+        10% {
+          opacity: 1;
+          transform: scale(1.4) rotate(14deg);
+        }
+        17% {
+          transform: scale(1) rotate(-12deg);
+        }
+        24% {
+          transform: rotate(8deg);
+        }
+        30%,
+        72% {
+          opacity: 1;
+          transform: rotate(0);
+        }
+        84%,
+        100% {
+          opacity: 0;
+          transform: translateY(-22px) scale(0.8);
+        }
+      }
+      .mini {
+        display: grid;
+        justify-items: end;
+        gap: 8px;
+        max-width: 368px;
+        margin: 24px 0 12px;
+        padding: 16px;
+        border-radius: 14px;
+        background: linear-gradient(#3a3560, #b7687a);
+      }
+      .mini div {
+        display: flex;
+        gap: 4px;
+        padding: 6px;
+        border-radius: 20px;
+        background: var(--noche);
+      }
+      .mini span {
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        background: var(--sala);
+      }
+      .mini .bubble {
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        background: var(--noche);
+      }
+      .bubble svg {
+        width: 20px;
+        fill: none;
+        stroke: var(--papel);
+        stroke-width: 2;
+        stroke-linejoin: round;
+      }
+
+      /* Sin movimiento: las reacciones aparecen quietas y se van */
+      @media (prefers-reduced-motion: reduce) {
+        .layer *,
+        .layer *::before,
+        .layer *::after,
+        .sticker {
+          /* biome-ignore lint/complexity/noImportantStyles: must stop every animation. */
+          animation: none !important;
+        }
+        .rise {
+          bottom: var(--still, 6px);
+          right: 2cqw;
+          opacity: 1;
+        }
+        .fan {
+          transform: none;
+        }
+        .stamp {
+          opacity: 1;
+        }
+        .stamp ~ .stamp:not(.once) {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Reacciones sobre la película</h1>
+    <p>
+      Maqueta para elegir un estilo: A, B o C. Se repiten solas. Los botones envían una reacción como
+      si fueras tú. Ninguna tapa el centro de la imagen ni los controles del video.
+    </p>
+
+    <section>
+      <h2>A · Suben</h2>
+      <p>Flotan por el borde derecho con el nombre debajo y se desvanecen. La más discreta.</p>
+      <div class="stage" data-style="a">
+        <i class="hill"></i><i class="hill"></i><i class="house"></i><i class="moon"></i>
+        <div class="layer" aria-hidden="true">
+          <div class="rise" style="--x: 3cqw; --d: -0.6s; --c: var(--violeta); --still: 6px">
+            <span class="emoji">😂</span><span class="who">Mara</span>
+          </div>
+          <div class="rise" style="--x: 14cqw; --d: -1.7s; --c: var(--verde); --still: 22cqh">
+            <span class="emoji">❤️</span><span class="who">Leo</span>
+          </div>
+          <div class="rise" style="--x: 6cqw; --d: -2.9s; --c: var(--azul); --still: 44cqh">
+            <span class="emoji">🔥</span><span class="who">Sol</span>
+          </div>
+          <div class="rise" style="--x: 15cqw; --d: -3.9s; --c: var(--violeta); --still: 66cqh">
+            <span class="emoji">😮</span><span class="who">Mara</span>
+          </div>
+        </div>
+        <div class="controls" aria-hidden="true"><i></i><span>24:08</span><b></b><span>1:32:00</span></div>
+      </div>
+      <div class="picker" data-for="a"></div>
+    </section>
+
+    <section>
+      <h2>B · Desde la fila</h2>
+      <p>
+        Quien reacciona asoma su cabeza delante de la pantalla, como en el logo, y vuelve a
+        sentarse. La más propia de OpenParty.
+      </p>
+      <div class="stage" data-style="b">
+        <i class="hill"></i><i class="hill"></i><i class="house"></i><i class="moon"></i>
+        <div class="layer" aria-hidden="true">
+          <div class="fan" style="--l: 14cqw; --d: -1s; --c: var(--violeta); --tall: 17cqh">
+            <span class="emoji">😂</span>
+            <div class="head"><span class="who">Mara</span></div>
+          </div>
+          <div class="fan" style="--r: 3cqw; --d: -2.4s; --c: var(--verde); --tall: 14cqh">
+            <span class="emoji">👏</span>
+            <div class="head"><span class="who">Leo</span></div>
+          </div>
+          <div class="fan" style="--r: 16cqw; --d: -4.6s; --c: var(--azul); --tall: 19cqh">
+            <span class="emoji">😢</span>
+            <div class="head"><span class="who">Sol</span></div>
+          </div>
+        </div>
+        <div class="controls" aria-hidden="true"><i></i><span>24:08</span><b></b><span>1:32:00</span></div>
+      </div>
+      <div class="picker" data-for="b"></div>
+    </section>
+
+    <section>
+      <h2>C · Sello en la esquina</h2>
+      <p>
+        Una grande a la vez, arriba a la izquierda, con arcos en el color de quien la envía. Si varios
+        mandan la misma, se suman. La más visible.
+      </p>
+      <div class="stage" data-style="c">
+        <i class="hill"></i><i class="hill"></i><i class="house"></i><i class="moon"></i>
+        <div class="layer" aria-hidden="true">
+          <div class="stamp" style="--d: -0.9s; --c: var(--violeta)">
+            <div class="burst"><span class="emoji">😂</span><span class="count">×3</span></div>
+            <span class="who">Mara y 2 más</span>
+          </div>
+          <div class="stamp" style="--d: -6s; --c: var(--verde)">
+            <div class="burst"><span class="emoji">❤️</span><span class="count"></span></div>
+            <span class="who">Leo</span>
+          </div>
+          <div class="stamp" style="--d: -3s; --c: var(--azul)">
+            <div class="burst"><span class="emoji">😮</span><span class="count">×2</span></div>
+            <span class="who">Sol y Mara</span>
+          </div>
+        </div>
+        <div class="controls" aria-hidden="true"><i></i><span>24:08</span><b></b><span>1:32:00</span></div>
+      </div>
+      <div class="picker" data-for="c"></div>
+    </section>
+
+    <section class="extra">
+      <div>
+        <h2>En la cámara de un amigo</h2>
+        <p>La reacción también salta en la esquina de su video. Va con cualquiera de los tres.</p>
+        <div class="cam" aria-hidden="true">
+          <i class="body"></i><i class="face"></i><span class="who">Mara</span>
+          <span class="sticker emoji">😂</span>
+        </div>
+      </div>
+      <div>
+        <h2>Dónde estaría el selector</h2>
+        <p>Junto a la burbuja del chat que ya está sobre el video: se abre al pulsarla.</p>
+        <div class="mini" aria-hidden="true">
+          <span class="bubble"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z" /></svg></span>
+          <div><span>😂</span><span>❤️</span><span>😮</span><span>😢</span><span>🔥</span><span>👏</span></div>
+        </div>
+        <p>
+          Los mismos seis irían sobre el campo de mensaje en la ventana de la fiesta y junto al
+          micrófono en la ventana flotante.
+        </p>
+      </div>
+    </section>
+
+    <script>
+      const EMOJI = [
+        ["😂", "Risa"],
+        ["❤️", "Corazón"],
+        ["😮", "Sorpresa"],
+        ["😢", "Pena"],
+        ["🔥", "Fuego"],
+        ["👏", "Aplauso"],
+      ];
+      const still = matchMedia("(prefers-reduced-motion: reduce)");
+      let sent = 0;
+
+      const element = (tag, className, text = "") => {
+        const node = document.createElement(tag);
+        node.className = className;
+        node.textContent = text;
+        return node;
+      };
+
+      /* Cada estilo arma su propia reacción, siempre firmada como "Tú". */
+      const BUILD = {
+        a(emoji) {
+          const node = element("div", "rise once");
+          node.style.setProperty("--x", `${2 + (sent++ % 4) * 4}cqw`);
+          node.style.setProperty("--still", `${(sent % 4) * 20}cqh`);
+          node.append(element("span", "emoji", emoji), element("span", "who", "Tú"));
+          return { node, life: 4800 };
+        },
+        b(emoji) {
+          const node = element("div", "fan once");
+          node.style.setProperty("--l", "2cqw");
+          node.style.setProperty("--tall", "15cqh");
+          const head = element("div", "head");
+          head.append(element("span", "who", "Tú"));
+          node.append(element("span", "emoji", emoji), head);
+          return { node, life: 6000 };
+        },
+        c(emoji) {
+          const node = element("div", "stamp once");
+          const burst = element("div", "burst");
+          burst.append(element("span", "emoji", emoji), element("span", "count"));
+          node.append(burst, element("span", "who", "Tú"));
+          return { node, life: 3000 };
+        },
+      };
+
+      for (const picker of document.querySelectorAll(".picker")) {
+        const style = picker.dataset.for;
+        const layer = document.querySelector(`[data-style="${style}"] .layer`);
+        let last;
+        for (const [emoji, name] of EMOJI) {
+          const button = element("button", "", emoji);
+          button.type = "button";
+          button.ariaLabel = `Enviar ${name}`;
+          button.addEventListener("click", () => {
+            // En B y C hay un solo asiento o sello para ti: lo nuevo reemplaza o suma.
+            if (style === "c" && last?.emoji === emoji && last.node.isConnected) {
+              last.times += 1;
+              last.node.querySelector(".count").textContent = `×${last.times}`;
+              return;
+            }
+            if (style !== "a") layer.querySelector(".once")?.remove();
+            const { node, life } = BUILD[style](emoji);
+            node.style.setProperty("--c", "var(--arena)");
+            // En C tu sello tapa a los de ejemplo mientras está.
+            if (style === "c") {
+              for (const other of layer.querySelectorAll(".stamp:not(.once)")) {
+                other.style.visibility = "hidden";
+              }
+            }
+            layer.append(node);
+            last = { emoji, node, times: 1 };
+            setTimeout(
+              () => {
+                node.remove();
+                if (layer.querySelector(".once")) return;
+                for (const other of layer.querySelectorAll(".stamp")) other.style.visibility = "";
+              },
+              still.matches ? 3000 : life,
+            );
+          });
+          picker.append(button);
+        }
+      }
+    </script>
+  </body>
+</html>

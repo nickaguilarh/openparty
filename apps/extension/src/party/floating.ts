@@ -1,9 +1,11 @@
-import type { ChatEntry } from '@openparty/protocol';
+import type { ChatEntry, Reaction } from '@openparty/protocol';
 import { t } from '../i18n.ts';
 import type { PersonView } from '../messages.ts';
 import { $, h } from '../ui/dom.ts';
 import { readableColor } from '../ui/people.ts';
+import { reactionPicker } from '../ui/reactions.ts';
 import { Row, type Seat } from '../ui/row.ts';
+import { VideoFloat, type VideoFloatView } from './video-float.ts';
 
 interface PictureInPicture {
   requestWindow(options: { width: number; height: number }): Promise<Window>;
@@ -21,6 +23,7 @@ export interface FloatingView {
 interface FloatingActions {
   onMic: () => void;
   onCamera: () => void;
+  onReaction: (emoji: Reaction) => void;
 }
 
 const icon = (from: string) => $(from).querySelector('svg')?.cloneNode(true);
@@ -34,17 +37,47 @@ const label = (button: HTMLElement, text: string) => {
   button.title = text;
 };
 
+/** The same party, described for the view that is drawn as a video. */
+const asVideo = ({ seats, notice, message, call }: FloatingView): VideoFloatView => {
+  const author = seats.find(({ person }) => person.id === message?.from)?.person;
+  return {
+    people: seats.map(({ person, state, camera, speaking, reaction }) => ({
+      reaction,
+      id: person.id,
+      name: person.name,
+      color: person.color,
+      self: person.self,
+      avatar: person.avatar,
+      state: person.presence === 'ready' ? undefined : state,
+      speaking,
+      camera,
+    })),
+    notice,
+    message: message && {
+      key: `${message.from}/${message.id}`,
+      name: author?.name ?? message.name,
+      color: author?.color ?? readableColor(undefined),
+      text: message.text,
+    },
+    micOff: call.inCall && !call.mic ? t('floatMicOff') : undefined,
+  };
+};
+
 /**
  * Picture in Picture: a small window with your friends that stays above everything, including
- * full-screen video. Chrome has it. Browsers without it do not show the button.
+ * full-screen video. Chrome gives us a window with its own buttons. Safari can only float a
+ * video, so there the party is drawn as one. Browsers with neither do not show the button.
  */
 export class Floating {
-  static readonly supported = api() !== undefined;
+  static readonly supported = api() !== undefined || VideoFloat.supported;
+  readonly #video: VideoFloat | undefined;
   #window: Window | undefined;
   #row: Row | undefined;
   readonly #top = h('p');
   readonly #mic: HTMLButtonElement;
   readonly #camera: HTMLButtonElement;
+  readonly #picker: HTMLElement;
+  readonly #react: HTMLButtonElement;
 
   constructor(
     actions: FloatingActions,
@@ -52,15 +85,35 @@ export class Floating {
   ) {
     this.#mic = tool('mic', actions.onMic);
     this.#camera = tool('camera', actions.onCamera);
+    this.#picker = reactionPicker((emoji) => {
+      actions.onReaction(emoji);
+      // Over a window this small, the choices would hide the faces if they stayed.
+      this.#showPicker(false);
+    });
+    this.#react = tool('react', () => this.#showPicker(Boolean(this.#picker.hidden)));
+    if ('captureStream' in HTMLCanvasElement.prototype) {
+      this.#video = new VideoFloat(onOpen, !api() && VideoFloat.supported);
+    }
+  }
+
+  /** The party drawn as a video, for the chat over the film to float. */
+  share(): MediaStream {
+    if (!this.#video) throw new Error('no-picture');
+    return this.#video.share();
+  }
+
+  unshare(): void {
+    this.#video?.unshare();
   }
 
   /** Must be called from a click. */
   async toggle(): Promise<void> {
+    if (!api()) return this.#video?.toggle();
     if (this.#window) {
       this.close();
       return;
     }
-    const floating = await api()?.requestWindow({ width: 360, height: 220 });
+    const floating = await api()?.requestWindow({ width: 420, height: 320 });
     if (!floating) return;
     this.#window = floating;
     const page = floating.document;
@@ -76,10 +129,12 @@ export class Floating {
     });
     label(back, t('backToWindow'));
     page.body.className = 'op pip';
+    label(this.#react, t('reactions'));
+    this.#showPicker(false);
     page.body.append(
       h('div', { className: 'top' }, this.#top),
       people,
-      h('div', { className: 'tools' }, this.#mic, this.#camera, back),
+      h('div', { className: 'tools' }, this.#picker, this.#mic, this.#camera, this.#react, back),
     );
     this.#row = new Row(people);
     floating.addEventListener('pagehide', () => {
@@ -90,8 +145,16 @@ export class Floating {
     this.onOpen();
   }
 
-  update({ seats, notice, message, call }: FloatingView): void {
+  #showPicker(open: boolean): void {
+    this.#picker.hidden = !open;
+    this.#react.ariaExpanded = String(open);
+    this.#window?.document.body.classList.toggle('reacting', open);
+  }
+
+  update(view: FloatingView): void {
+    this.#video?.update(asVideo(view));
     if (!this.#row) return;
+    const { seats, notice, message, call } = view;
     this.#row.update(seats);
     this.#top.replaceChildren(...this.#topText(notice, message, seats));
     label(this.#mic, t(call.inCall ? 'microphone' : 'joinCall'));
@@ -102,6 +165,7 @@ export class Floating {
   }
 
   close(): void {
+    this.#video?.close();
     this.#window?.close();
   }
 

@@ -109,8 +109,10 @@
 
       <section id="conversation" class="chat">
         <div id="chat" class="lines" role="log" tabindex="0"></div>
+        <div id="reaction-picker" hidden></div>
         <form id="chat-form" class="write">
           <input name="text" maxlength="2000" autocomplete="off" />
+          <button type="button" id="react" aria-expanded="false" aria-controls="reaction-picker" data-i18n-label="reactions"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14c2 3 6 3 8 0M9 9v.5M15 9v.5"/></svg></button>
           <button type="submit" data-i18n-label="send"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-7-6 15-3-6z"/></svg></button>
         </form>
       </section>
@@ -119,6 +121,12 @@
         <button type="button" id="retry" class="main" data-i18n="retry"></button>
         <button type="button" id="failed-settings"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span data-i18n="openSettings"></span></button>
       </div>
+
+      <details id="debug" open hidden>
+        <summary data-i18n="debugTitle"></summary>
+        <pre id="debug-log" tabindex="0"></pre>
+        <button type="button" id="debug-copy" data-i18n="debugCopy"></button>
+      </details>
 
       <div id="call-bar" class="bar">
         <button type="button" id="call-join" class="main"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span data-i18n="joinCall"></span></button>
@@ -163,6 +171,12 @@
           </div>
         </div>
       </section>
+      <details id="connection" class="panel">
+        <summary data-i18n="debugTitle"></summary>
+        <pre id="connection-log" tabindex="0"></pre>
+        <button type="button" id="connection-copy" data-i18n="debugCopy"></button>
+        <p id="connection-copied" class="hint" role="status"></p>
+      </details>
       <details id="network-details" class="panel">
         <summary data-i18n="networkTitle"></summary>
         <form id="network">

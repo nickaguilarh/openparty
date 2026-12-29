@@ -3,6 +3,9 @@ import { browser } from 'wxt/browser';
 import { z } from 'zod';
 
 const KEY = 'settings';
+const STUN = 'stun:stun.cloudflare.com:3478';
+/** The default before; it was saved with every profile, so it cannot count as a choice. */
+const OLD_STUN = 'stun:stun.l.google.com:19302';
 const settingsSchema = z.object({
   relayUrls: z
     .array(z.url({ protocol: /^wss?$/ }))
@@ -19,7 +22,8 @@ const settingsSchema = z.object({
   stunUrl: z
     .string()
     .regex(/^(stun:[^\s]+)?$/)
-    .default('stun:stun.cloudflare.com:3478'),
+    .default(STUN)
+    .transform((url) => (url === OLD_STUN ? STUN : url)),
   joinPage: z.union([z.literal(''), z.url({ protocol: /^https?$/ })]).default(''),
   lowerVolume: z.boolean().default(true),
   noticeSeen: z.boolean().default(false),
