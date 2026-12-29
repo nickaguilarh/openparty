@@ -24,6 +24,9 @@ npm run test:relays                  # real public relays (needs internet)
 The party window owns the connections and the call. A script in the video tab talks to it
 through an extension port. There is no background script.
 
+Commits follow [Conventional Commits](https://www.conventionalcommits.org), which set the next
+version: see [docs/RELEASING.md](docs/RELEASING.md).
+
 ## Adding a site
 
 1. Copy the closest folder in `src/adapters` and extend `GenericAdapter`.

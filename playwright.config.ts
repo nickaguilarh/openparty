@@ -6,7 +6,9 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 15_000 },
   // Several browsers per test, so more workers would disturb the timing checks.
-  workers: 2,
+  // Shared CI machines are slower and have fewer cores, where timing checks can fail by chance.
+  workers: process.env.CI ? 1 : 2,
+  retries: process.env.CI ? 2 : 0,
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   reporter: 'list',

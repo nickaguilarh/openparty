@@ -8,6 +8,7 @@
     "prepare:wxt": "wxt prepare",
     "dev": "wxt",
     "build": "wxt build -b chrome --mv3",
+    "zip": "wxt zip -b chrome --mv3",
     "build:safari": "wxt build -b safari --mv3"
   },
   "dependencies": {
