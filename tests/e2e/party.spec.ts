@@ -1,7 +1,8 @@
 import { expect, expectInSync, test } from './fixtures.ts';
 
 test('relay party: join, sync, chat and profiles', async ({ web, relay, person }) => {
-  const [ana, ben] = await Promise.all([person('Ana'), person('Ben')]);
+  // The spaces matter: no encrypted text in base64 can contain these names by chance.
+  const [ana, ben] = await Promise.all([person('Ana Secreta'), person('Ben Secreto')]);
   await ana.openVideo(`${web.url}/watch`);
   await ana.host();
   await ben.join(await ana.invite());
@@ -30,7 +31,7 @@ test('relay party: join, sync, chat and profiles', async ({ web, relay, person }
   // Relays only help to connect: names, chat and addresses must never reach them.
   const seen = relay.received.join('\n');
   expect(seen.length).toBeGreaterThan(0);
-  for (const secret of ['Ana', 'Ben', 'onerror', web.url, 'candidate:']) {
+  for (const secret of ['Ana Secreta', 'Ben Secreto', 'onerror', web.url, 'candidate:']) {
     expect(seen).not.toContain(secret);
   }
 });
