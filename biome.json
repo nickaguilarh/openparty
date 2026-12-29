@@ -8,6 +8,7 @@
       "!**/node_modules",
       "!**/safari",
       "!docs",
+      "!CHANGELOG.md",
       "!brand/manual.html",
       "!**/.cache",
       "!**/test-results",
