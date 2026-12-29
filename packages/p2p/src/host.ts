@@ -11,6 +11,7 @@ import {
   PROTOCOL_VERSION,
   type Presence,
   type Profile,
+  type Reaction,
   randomToken,
   type VideoRef,
 } from '@openparty/protocol';
@@ -40,6 +41,8 @@ export interface PartyEvents {
   change: undefined;
   target: Target;
   chat: ChatEntry;
+  /** Seen for a moment and never stored. */
+  reaction: { from: PeerId; emoji: Reaction };
   /** The host removed us, or our version does not match. */
   ended: 'removed' | 'version' | 'full';
   /** Move to a new private room, keeping the party going. */
@@ -80,6 +83,7 @@ export class Party extends Emitter<PartyEvents> {
 
   #transport: Transport;
   #unsubscribe: (() => void)[] = [];
+  #left = false;
   #profile: Profile;
   /** In joining order. The first member is the host. */
   #members: PeerId[] = [];
@@ -91,7 +95,8 @@ export class Party extends Emitter<PartyEvents> {
   /** People the party decided not to wait for, until they are ready again. */
   #skipped = new Set<PeerId>();
   #clock = new Clock();
-  #limits = new Map<PeerId, { all: RateLimiter; chat: RateLimiter }>();
+  #limits = new Map<PeerId, { all: RateLimiter; chat: RateLimiter; reaction: RateLimiter }>();
+  readonly #ownReactions: RateLimiter;
   #timers: ReturnType<typeof setInterval>[] = [];
   #hostTimer: ReturnType<typeof setTimeout> | undefined;
   #missingTimer: ReturnType<typeof setTimeout> | undefined;
@@ -105,6 +110,7 @@ export class Party extends Emitter<PartyEvents> {
   constructor(options: PartyOptions) {
     super();
     this.#now = options.now ?? Date.now;
+    this.#ownReactions = new RateLimiter(2, 6, this.#now);
     this.#transport = options.transport;
     this.selfId = options.transport.selfId;
     this.#profile = options.profile;
@@ -212,6 +218,13 @@ export class Party extends Emitter<PartyEvents> {
     this.#addChat(this.selfId, message.id, message.text);
   }
 
+  /** A burst is fine; a held key is not. */
+  sendReaction(emoji: Reaction): void {
+    if (!this.ready || !this.#ownReactions.take()) return;
+    this.#send({ type: 'reaction', emoji });
+    this.emit('reaction', { from: this.selfId, emoji });
+  }
+
   remove(peer: PeerId, rekey: boolean): void {
     if (!this.isHost || peer === this.selfId || !this.#members.includes(peer)) return;
     this.#send({ type: 'removed', peer });
@@ -246,7 +259,18 @@ export class Party extends Emitter<PartyEvents> {
     this.emit('change', undefined);
   }
 
+  /** Joins the same party again, after connecting failed. */
+  async reconnect(create: () => Transport): Promise<void> {
+    for (const stop of this.#unsubscribe) stop();
+    await this.#transport.close();
+    // Leaving while the old connection was closing must not open a new one.
+    if (this.#left) return;
+    this.#transport = create();
+    this.#listen();
+  }
+
   async leave(): Promise<void> {
+    this.#left = true;
     this.#send({ type: 'bye' });
     for (const timer of this.#timers) clearInterval(timer);
     clearTimeout(this.#hostTimer);
@@ -368,12 +392,18 @@ export class Party extends Emitter<PartyEvents> {
   #onData(from: PeerId, data: unknown): void {
     let limits = this.#limits.get(from);
     if (!limits) {
-      limits = { all: new RateLimiter(30, 80, this.#now), chat: new RateLimiter(1, 8, this.#now) };
+      limits = {
+        all: new RateLimiter(30, 80, this.#now),
+        chat: new RateLimiter(1, 8, this.#now),
+        // A little above what we let ourselves send, as messages can arrive bunched.
+        reaction: new RateLimiter(3, 10, this.#now),
+      };
       this.#limits.set(from, limits);
     }
     if (!limits.all.take()) return;
     const message = decodeMessage(data);
     if (!message || (message.type === 'chat' && !limits.chat.take())) return;
+    if (message.type === 'reaction' && !limits.reaction.take()) return;
     if (this.isHost) this.#onHostMessage(from, message);
     if (from === this.hostId) this.#onMessageFromHost(message);
     this.#onMemberMessage(from, message);
@@ -397,6 +427,9 @@ export class Party extends Emitter<PartyEvents> {
         return;
       case 'chat':
         if (this.#members.includes(from)) this.#addChat(from, message.id, message.text);
+        return;
+      case 'reaction':
+        if (this.#members.includes(from)) this.emit('reaction', { from, emoji: message.emoji });
         return;
       case 'bye':
         if (from === this.hostId) this.#hostSaidBye = true;

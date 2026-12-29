@@ -243,6 +243,13 @@ export class ManualTransport extends Transport {
     this.#links.get(peer)?.unshare(stream);
   }
 
+  override diagnostics(): string[] {
+    return this.peers.map((peer) => {
+      const connection = this.connection(peer);
+      return `peer: ${connection?.connectionState}, ICE ${connection?.iceConnectionState}`;
+    });
+  }
+
   connection(peer: PeerId): RTCPeerConnection | undefined {
     return this.#links.get(peer)?.pc;
   }

@@ -66,6 +66,11 @@ export const callStatusSchema = z.object({
 });
 export type CallStatus = z.infer<typeof callStatusSchema>;
 
+/** The only reactions there are, so nobody can float other text over someone's film. */
+export const REACTIONS = ['😂', '❤️', '😮', '😢', '🔥', '👏'] as const;
+export const reactionSchema = z.enum(REACTIONS);
+export type Reaction = z.infer<typeof reactionSchema>;
+
 export const messageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('hello'), version: z.number().int() }),
   /** Host only. Members are listed in the order they joined; that order decides takeover. */
@@ -95,6 +100,7 @@ export const messageSchema = z.discriminatedUnion('type', [
     id: z.string().min(8).max(64),
     text: z.string().max(4000).transform(cleanText).pipe(z.string().min(1).max(2000)),
   }),
+  z.object({ type: z.literal('reaction'), emoji: reactionSchema }),
   z.object({ type: z.literal('presence'), presence: presenceSchema }),
   z.object({ type: z.literal('call'), status: callStatusSchema }),
   z.object({ type: z.literal('continue') }),

@@ -11,6 +11,8 @@ export interface TransportEvents {
   message: { from: PeerId; data: unknown };
   stream: { from: PeerId; stream: MediaStream };
   problem: TransportProblem;
+  /** What went wrong, in words meant for whoever is looking for the cause. */
+  debug: string;
 }
 
 /** Connects every member to every other member. */
@@ -25,11 +27,27 @@ export abstract class Transport extends Emitter<TransportEvents> {
   /** Disconnects a peer and ignores it from then on. */
   abstract drop(peer: PeerId): void;
   abstract close(): Promise<void>;
+  /** How the connections stand right now, one line each. Never holds the invite or password. */
+  diagnostics(): string[] {
+    return [];
+  }
 }
 
 export interface NetworkConfig {
   iceServers: RTCIceServer[];
   relayUrls?: string[];
 }
+
+/**
+ * Public Nostr relays, where two people find each other. Each one carried a real join when picked.
+ * Changing all of them at once would cut off people on an older version.
+ */
+export const DEFAULT_RELAYS = [
+  'wss://relay.primal.net',
+  'wss://nos.lol',
+  'wss://relay.ditto.pub',
+  'wss://relay.guggero.org',
+  'wss://relay.nostrhub.fr',
+];
 
 export const DEFAULT_ICE_SERVERS: RTCIceServer[] = [{ urls: 'stun:stun.cloudflare.com:3478' }];

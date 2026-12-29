@@ -366,3 +366,25 @@ describe('calls', () => {
     call.close();
   });
 });
+
+describe('reactions', () => {
+  it('reaches everyone, and a held key is cut short', async () => {
+    const { a, b, c } = await trio();
+    const seen: string[] = [];
+    c.on('reaction', ({ from, emoji }) => seen.push(`${from}${emoji}`));
+    for (let i = 0; i < 20; i++) b.sendReaction('🔥');
+    await settle();
+    expect(seen).toEqual(Array(6).fill('b🔥'));
+    expect(a.chat).toEqual([]);
+  });
+
+  it('ignores strangers and anything that is not one of the six', async () => {
+    const { a } = await trio();
+    const seen: string[] = [];
+    a.on('reaction', ({ emoji }) => seen.push(emoji));
+    forge('a', 'stranger', { type: 'reaction', emoji: '😂' });
+    network.get('a').receive('b', JSON.stringify({ type: 'reaction', emoji: 'BOO' }));
+    await settle();
+    expect(seen).toEqual([]);
+  });
+});

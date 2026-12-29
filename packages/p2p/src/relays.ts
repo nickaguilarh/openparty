@@ -3,13 +3,14 @@ import { MAX_PEERS, MAX_PROFILE_BYTES } from '@openparty/protocol';
 import {
   createUserIdentity,
   exportUserIdentity,
+  getRelaySockets,
   importUserIdentity,
   joinRoom,
   type MessageAction,
   type Room,
   type UserIdentity,
 } from '@trystero-p2p/nostr';
-import { type NetworkConfig, type PeerId, Transport } from './transport.ts';
+import { DEFAULT_RELAYS, type NetworkConfig, type PeerId, Transport } from './transport.ts';
 
 const APP_ID = 'openparty-v1';
 
@@ -43,7 +44,7 @@ export class RelayTransport extends Transport {
         rtcConfig: { iceServers: network.iceServers },
         relayConfig: {
           warnOnRelayFailure: false,
-          ...(network.relayUrls?.length ? { urls: network.relayUrls } : {}),
+          urls: network.relayUrls?.length ? network.relayUrls : DEFAULT_RELAYS,
         },
       },
       invite.room,
@@ -67,6 +68,7 @@ export class RelayTransport extends Transport {
       if (this.#joined.has(userId)) this.emit('stream', { from: userId, stream });
     });
     this.#room.onError((error) => {
+      this.emit('debug', `${error.code}: ${error.message}`);
       if (error.code === 'relay-failed') this.emit('problem', 'relay-failed');
       if (error.code === 'peer-connect-failed') this.emit('problem', 'connect-failed');
       if (error.code === 'room-full') this.emit('problem', 'room-full');
@@ -103,6 +105,24 @@ export class RelayTransport extends Transport {
     this.#dropped.add(peer);
     this.#disconnect(peer);
     if (this.#joined.delete(peer)) this.emit('leave', peer);
+  }
+
+  /** `true` while at least one relay is reachable. */
+  get online(): boolean {
+    return Object.values(getRelaySockets()).some((socket) => socket.readyState === 1);
+  }
+
+  override diagnostics(): string[] {
+    const states = ['connecting', 'open', 'closing', 'closed'];
+    return [
+      ...Object.entries(getRelaySockets()).map(
+        ([url, socket]) => `relay ${url}: ${states[socket.readyState]}`,
+      ),
+      ...Object.values(this.#room.getPeers()).map(
+        ({ connection }) =>
+          `peer: ${connection?.connectionState}, ICE ${connection?.iceConnectionState}`,
+      ),
+    ];
   }
 
   async close(): Promise<void> {
