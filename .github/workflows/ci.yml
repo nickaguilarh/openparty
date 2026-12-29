@@ -1,8 +1,7 @@
 name: CI
 on:
   push:
-    # The second one is the default branch until there is a main.
-    branches: [main, feature/initial-implementation]
+    branches: [main]
   pull_request:
 
 permissions:

@@ -42,7 +42,7 @@ communications (chat and call) and website content (the video being watched). Ce
 not sold, not used for other purposes and not used for creditworthiness.
 
 **Privacy policy:**
-<https://github.com/nickaguilarh/openparty/blob/feature/initial-implementation/PRIVACY.md>
+<https://github.com/nickaguilarh/openparty/blob/main/PRIVACY.md>
 
 ## Images
 

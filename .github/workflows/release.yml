@@ -4,7 +4,7 @@ name: Release
 # the tag and the GitHub release, and the rest of this workflow builds, signs and publishes them.
 on:
   push:
-    branches: [main, feature/initial-implementation]
+    branches: [main]
   workflow_dispatch:
     inputs:
       tag:
