@@ -12,3 +12,4 @@ DerivedData/
 tests/e2e/.cache/
 __pycache__/
 brand/manual.html
+.idea/

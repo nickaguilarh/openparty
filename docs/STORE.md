@@ -1,7 +1,7 @@
 # Chrome Web Store
 
-Package: `cd apps/extension && npx wxt zip -b chrome --mv3`, then upload
-`.output/openpartyextension-<version>-chrome.zip`. Every upload needs a higher version.
+Package: `npm run zip`, then upload `apps/extension/.output/openpartyextension-<version>-chrome.zip`.
+Every upload needs a higher version. Later versions go through [RELEASING.md](RELEASING.md).
 
 ## Listing
 
@@ -41,7 +41,8 @@ others. Declare personally identifiable information (nickname, picture, IP addre
 communications (chat and call) and website content (the video being watched). Certify that data is
 not sold, not used for other purposes and not used for creditworthiness.
 
-**Privacy policy:** `PRIVACY.md`, at a public address.
+**Privacy policy:**
+<https://github.com/nickaguilarh/openparty/blob/feature/initial-implementation/PRIVACY.md>
 
 ## Images
 
