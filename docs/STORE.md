@@ -1,7 +1,7 @@
 # Chrome Web Store
 
 Package: `npm run zip`, then upload `apps/extension/.output/openpartyextension-<version>-chrome.zip`.
-Every upload needs a higher version. Later versions go through [RELEASING.md](RELEASING.md).
+Every upload needs a higher version. A release on GitHub already has this file attached.
 
 ## Listing
 
