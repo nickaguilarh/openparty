@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/nickaguilarh/openparty/compare/v0.1.0...v0.1.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* leave the generated changelog out of the lint ([c4bfe20](https://github.com/nickaguilarh/openparty/commit/c4bfe20302e3a5b4e4c00cafe8363807dbcfb3db))
+
 ## 0.1.0 (2026-12-29)
 
 
