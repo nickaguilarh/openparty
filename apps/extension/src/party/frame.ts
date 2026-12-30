@@ -189,10 +189,6 @@ function tile(context: Context, face: Face, box: Box, size: number): void {
     });
   }
   context.restore();
-  shape(context, box, radius, 14);
-  context.strokeStyle = face.speaking ? PANTALLA : face.color;
-  context.lineWidth = face.speaking ? 12 : 6;
-  context.stroke();
   label(context, face, box.x + 14, box.y + box.height - size * 1.5 - 14, size, box.width - 28);
 }
 

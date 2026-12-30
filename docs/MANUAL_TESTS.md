@@ -38,7 +38,9 @@ Use two profiles or two people, each with their own account.
 3. Drag the chat by its bubble and by its header, then reload the page: it must stay there.
 4. Repeat in full screen. The player's controls must stay clear.
 5. With the video itself in full screen (its own button on a plain video), reactions must still
-   float up. The chat is hidden there.
+   float up. The chat is hidden there. In Safari, also open the chat's Picture in Picture, go
+   into full screen and back: the floating video must keep moving. While it floats, the chat
+   may be hidden in full screen.
 6. Once a friend joins, the party window must minimize by itself. From the chat over the video,
    turn the microphone and camera on and off, open the window again, and leave (two presses).
 7. In a browser that has not yet allowed the microphone, press it in the chat: the party window
