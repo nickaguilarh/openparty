@@ -128,7 +128,11 @@ export class Person {
         document.body.dataset.copied = text;
       };
     });
-    await this.party.getByRole('button', { name: 'Copy invite' }).first().click();
+    // Alone there is a large button for it, and later a small one beside the status.
+    await this.party
+      .getByRole('button', { name: /^(Copy invite|Invite)$/ })
+      .first()
+      .click();
     return (await this.party.locator('body').getAttribute('data-copied')) ?? '';
   }
 
@@ -159,6 +163,15 @@ export class Person {
     await this.party.getByRole('button', { name: /Open video on/ }).click();
     await this.video.waitForURL((url) => url.href !== before);
     await this.waitForParty();
+  }
+
+  /** Opens one section of the settings, at a person's pace: the frame has to grow first. */
+  async openSettings(section: string): Promise<void> {
+    const width = await this.video.evaluate(() => innerWidth);
+    await this.party.getByRole('button', { name: 'Settings', exact: true }).click();
+    await expect.poll(() => this.party.evaluate(() => innerWidth)).toBe(width);
+    await this.video.waitForTimeout(300);
+    await this.party.getByRole('button', { name: section, exact: true }).click();
   }
 
   /** Leaving takes two presses. */
@@ -237,6 +250,13 @@ const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.mi
 /** Checks one of our pages. The usual builder cannot enter the chat, which the site cannot see. */
 export async function expectAccessible(page: Page | Frame): Promise<void> {
   await page.evaluate(axe);
+  // Halfway through fading in, nothing has enough contrast.
+  await page.evaluate(async () => {
+    const ending = document
+      .getAnimations()
+      .filter(({ effect }) => Number.isFinite(effect?.getComputedTiming().endTime));
+    await Promise.allSettled(ending.map(({ finished }) => finished));
+  });
   const found = await page.evaluate(async () => {
     const { axe } = globalThis as unknown as {
       axe: {
@@ -257,7 +277,10 @@ export async function expectAccessible(page: Page | Frame): Promise<void> {
 
 /** Saves a picture to look at when SHOTS names a folder. */
 export async function shot(page: Page, name: string): Promise<void> {
-  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
+  if (!process.env.SHOTS) return;
+  // The chat slides in.
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
 }
 
 /** Real distance between two videos, corrected for when each one was read. */

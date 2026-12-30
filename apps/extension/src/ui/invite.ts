@@ -22,6 +22,8 @@ export class Invite {
     copyButton($('invite-copy'), () => client.view?.invite);
     copyButton($('reply-copy'), () => client.view?.reply);
     copyButton($('manual-copy'), () => offer.value);
+    const code = $<HTMLInputElement>('invite-text');
+    code.addEventListener('focus', () => code.select());
     create.addEventListener('click', () => {
       create.disabled = true;
       client.send({ type: 'createCode' });
@@ -47,7 +49,7 @@ export class Invite {
     });
   }
 
-  /** A free seat was pressed. */
+  /** A free seat or the button at the top was pressed. */
   press(): void {
     if (this.client.view?.mode === 'manual') {
       this.#inviting = !this.#inviting;
@@ -57,7 +59,7 @@ export class Invite {
     }
     void navigator.clipboard.writeText(this.client.view?.invite ?? '').then(() => {
       $('announce').textContent = t('inviteCopied');
-      const names = document.querySelectorAll('#people .empty .name');
+      const names = document.querySelectorAll('#people .empty .name, #invite span');
       for (const name of names) name.textContent = t('copied');
       setTimeout(() => {
         $('announce').textContent = '';
@@ -76,6 +78,11 @@ export class Invite {
     // Someone who still has to choose a video can already invite.
     const waiting = kind === 'alone' || (kind === 'noTab' && alone);
     $('invite-copy').hidden = !waiting || view.mode === 'manual';
+    // The chat already says it, in larger letters.
+    $('manual-title').hidden = kind === 'alone';
+    // There is nothing to read yet, so the code itself can be shown.
+    $('invite-code').hidden = $('invite-copy').hidden || this.client.chat.length > 0;
+    $<HTMLInputElement>('invite-text').value = view.invite ?? '';
     $('reply').hidden = kind !== 'reply';
     const reply = $<HTMLTextAreaElement>('reply-code');
     if (reply.value !== (view.reply ?? '')) reply.value = view.reply ?? '';

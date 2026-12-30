@@ -78,7 +78,7 @@ export class ProfileForm {
       host: false,
       presence: 'ready' as const,
     };
-    this.#preview.update([{ person, state: '' }], 2);
+    this.#preview.update([{ person, state: '' }]);
     $('avatar-remove').hidden = !this.#avatar;
     for (const input of $('colors').querySelectorAll('input')) {
       input.checked = input.value === this.#color;

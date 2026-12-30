@@ -30,27 +30,18 @@ export function noCameraIcon(): SVGSVGElement {
   return icon;
 }
 
-export const relayDetail = (): Node[] => [
-  h('strong', {}, t('relayedTitle')),
-  h('p', {}, t('relayedDetail')),
-];
-
 const videoText = (video: NonNullable<LinkView['video']>) => {
   if (video === 'off') return t('cameraOff');
   return video === 'voice' ? t('voiceOnly') : `${video}p`;
 };
 
-/** Everything measured, for whoever presses the bars. */
-export function linkDetail({ level, ms, loss, video }: LinkView): Node[] {
+/** Everything measured, as terms and values for a `dl`. */
+export function linkFacts({ level, ms, loss, video }: LinkView): Node[] {
   const row = (name: string, value: string) => [h('dt', {}, name), h('dd', {}, value)];
   return [
-    h('strong', { className: level }, t(levelText[level])),
-    h(
-      'dl',
-      {},
-      ...row(t('latency'), `${ms} ms`),
-      ...(video === undefined ? [] : row(t('video'), videoText(video))),
-      ...row(t('loss'), `${loss} %`),
-    ),
+    ...row(t('signal'), t(levelText[level])),
+    ...row(t('latency'), `${ms} ms`),
+    ...(video === undefined ? [] : row(t('video'), videoText(video))),
+    ...row(t('loss'), `${loss} %`),
   ];
 }

@@ -1,7 +1,8 @@
-import { MAX_PEERS } from '@openparty/protocol';
+import { MAX_PEERS, type Profile } from '@openparty/protocol';
 import { browser } from 'wxt/browser';
 import { t, translatePage } from '../../src/i18n.ts';
 import {
+  type PersonView,
   SIDEBAR_CLOSE,
   SIDEBAR_FLOATING,
   SIDEBAR_PORT,
@@ -13,7 +14,7 @@ import { $ } from '../../src/ui/dom.ts';
 import { Floating } from '../../src/ui/floating.ts';
 import { Invite } from '../../src/ui/invite.ts';
 import { PartyClient } from '../../src/ui/party-client.ts';
-import { ChatList, connectChatForm } from '../../src/ui/people.ts';
+import { ChatList, connectChatForm, readableColor } from '../../src/ui/people.ts';
 import { PersonMenu } from '../../src/ui/person-menu.ts';
 import { pressTwice } from '../../src/ui/press-twice.ts';
 import { connectPushToTalk } from '../../src/ui/push-to-talk.ts';
@@ -22,13 +23,13 @@ import { Row } from '../../src/ui/row.ts';
 import { SettingsDialog } from '../../src/ui/settings-dialog.ts';
 import {
   callText,
+  chatStatus,
   endText,
-  isOutside,
+  lookOf,
   personName,
   personState,
   problemText,
   relayNote,
-  statusText,
 } from '../../src/ui/status.ts';
 
 /** The party at the side of the video. The page around it cannot read what is here. */
@@ -53,11 +54,17 @@ const floating = new Floating(client, $<HTMLButtonElement>('float'), (active) =>
   tellPage({ [SIDEBAR_FLOATING]: active }),
 );
 const row = new Row($('people'), {
-  onSelect: (id) => person.toggle(id),
+  onSelect: (id) => person.open(id),
   onInvite: () => invite.press(),
 });
 let open = false;
 let seen = 0;
+/** Joining over another video looks like watching together, until we hear what the party watches. */
+const SETTLED_MS = 3000;
+/** Since when our video and the party's are the same one. */
+let togetherAt: number | undefined;
+/** The party went on to another video, as opposed to one we never opened. */
+let moved = false;
 /** The site that could not be opened from here. */
 let refusedSite: string | undefined;
 
@@ -65,6 +72,20 @@ let refusedSite: string | undefined;
 const write = (id: string, text: string) => {
   if ($(id).textContent !== text) $(id).textContent = text;
 };
+
+const ourselves = ({ nickname, color, avatar }: Profile): PersonView => ({
+  id: 'self',
+  name: nickname,
+  color: readableColor(color),
+  ...(avatar ? { avatar } : {}),
+  self: true,
+  host: false,
+  duplicateName: false,
+  presence: 'ready',
+  call: { inCall: false, mic: false, camera: false },
+  onCamera: false,
+  speaking: false,
+});
 
 function drawBubble() {
   const messages = client.chat.length;
@@ -88,10 +109,20 @@ function draw() {
   const { view } = client;
   if (!view || client.ended) return;
   const { status, call, people, missing } = view;
-  const { text, detail } = statusText(view);
+  const look = lookOf(view);
+  if (status.kind === 'missing') {
+    moved ||= togetherAt !== undefined && Date.now() - togetherAt > SETTLED_MS;
+    togetherAt = undefined;
+  } else if (['playing', 'paused'].includes(status.kind) && client.self?.presence === 'ready') {
+    togetherAt ??= Date.now();
+    moved = false;
+  }
+  const { text, detail } = chatStatus(view, moved);
   const failed = status.kind === 'failed';
   write('status', text);
   write('status-detail', detail ?? '');
+  $('panel').classList.toggle('lit', look === 'lit');
+  $('panel').classList.toggle('plain', look === 'plain');
   $('continue').hidden = !view.canContinue;
   $('open-video').hidden = status.kind !== 'missing';
   const site = missing && new URL(missing.url).hostname;
@@ -110,30 +141,50 @@ function draw() {
   $('notice').hidden = problem === '';
   $('allow').hidden = call.problem !== 'permission' || client.capturesHere;
 
-  // A row of four, then one free seat at a time.
+  // Free seats in front of the lit screen: a row of four, then one at a time. Later, a button.
   const canInvite = view.ready && (view.mode === 'relay' || view.isHost);
   const free = Math.min(MAX_PEERS - people.length, Math.max(1, 4 - people.length));
+  // Until the host lets us in, the party does not count even us.
+  const { profile } = client;
+  const seated = people.length > 0 || !profile ? people : [ourselves(profile)];
   row.update(
-    people.map((each) => ({
+    seated.map((each) => ({
       person: { ...each, name: personName(each) },
       state: personState(each, call.inCall),
       camera: client.camera(each),
       speaking: each.speaking,
+      waiting: !view.ready && !each.self,
       reaction: each.reaction,
     })),
-    canInvite ? free : 0,
+    canInvite && look === 'lit' ? free : 0,
     t(view.mode === 'relay' ? 'copyInvite' : 'inviteTitle'),
   );
+  $('invite').hidden = look !== 'now' || !canInvite || free < 1;
+  $('people').hidden = look === 'plain';
   $('people').ariaLabel = t('people', people.length, MAX_PEERS);
   const note = relayNote(view);
   $('relay-note').hidden = note === undefined;
   if (note) write('relay-note-text', note);
 
-  $('conversation').hidden = isOutside(status.kind);
+  // Until there is somebody to talk to, what comes first is getting them in.
+  const silent = client.chat.length === 0;
+  const codes = status.kind === 'reply' || (status.kind === 'alone' && view.mode === 'manual');
+  $('conversation').hidden = failed || (codes && silent);
+  $('chat').hidden = look !== 'now' && silent;
+  for (const each of $('conversation').querySelectorAll<HTMLInputElement | HTMLButtonElement>(
+    'input, button',
+  )) {
+    each.disabled = !view.ready;
+  }
+  $('controls').hidden = (failed || codes) && !call.inCall;
+  // Nothing worth floating yet.
+  $('panel').classList.toggle('outside', !view.ready);
   $('debug').hidden = !view.troubled;
   mic.disabled = camera.disabled = !view.ready;
   mic.ariaPressed = String(call.mic);
-  mic.ariaLabel = mic.title = t(call.inCall ? 'microphone' : 'joinCall');
+  write('mic-text', t(call.inCall ? 'microphone' : 'joinCall'));
+  $('camera-text').hidden = !call.inCall;
+  $('controls').classList.toggle('in-call', call.inCall);
   camera.ariaPressed = String(call.camera);
   $('call-leave').hidden = !call.inCall;
 
@@ -160,8 +211,10 @@ function setOpen(next: boolean) {
 function press(next: boolean) {
   setOpen(next);
   void browser.storage.local.set({ [OPEN_KEY]: next });
-  if (next) input.focus();
-  else $('open').focus();
+  if (!next) return $('open').focus();
+  input.focus();
+  // It cannot take the focus while connecting.
+  if (document.activeElement !== input) $('close').focus();
 }
 
 /** The browser asks for permission in this page, before the party's own page opens the device. */
@@ -192,6 +245,7 @@ pressTwice(
   },
   () => client.send({ type: 'leave' }),
 );
+$('invite').addEventListener('click', () => invite.press());
 $('open').addEventListener('click', () => press(true));
 $('close').addEventListener('click', () => press(false));
 $('continue').addEventListener('click', () => client.send({ type: 'continue' }));
@@ -206,7 +260,7 @@ $('open-video').addEventListener('click', async () => {
   draw();
 });
 for (const id of ['relay-fix', 'failed-settings']) {
-  $(id).addEventListener('click', () => settings.open('network'));
+  $(id).addEventListener('click', () => settings.open($(id), 'network'));
 }
 $('debug-copy').addEventListener('click', async () => {
   await navigator.clipboard.writeText($('debug-log').textContent ?? '');
@@ -214,9 +268,11 @@ $('debug-copy').addEventListener('click', async () => {
 });
 $('ended-close').addEventListener('click', () => tellPage({ [SIDEBAR_CLOSE]: true }));
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && open && !settings.isOpen) press(false);
+  if (event.key === 'Escape' && open && !settings.isOpen && !person.isOpen) press(false);
 });
 $('chat').ariaLabel = t('chat');
+$('invite').title = t('copyInvite');
+$('debug-log').ariaLabel = t('debugTitle');
 $('reaction-picker').append(reactionPicker((emoji) => client.send({ type: 'reaction', emoji })));
 connectChatForm($<HTMLFormElement>('chat-form'), (text) => client.send({ type: 'chat', text }));
 connectPushToTalk(client);
@@ -238,8 +294,14 @@ client.on('log', ({ text }) => {
 });
 client.on('ended', ({ reason }) => {
   settings.close();
+  person.close();
   floating.close();
   row.update([]);
+  const { self } = client;
+  if (self) {
+    const seat = { ...self, name: personName(self), presence: 'ready' as const };
+    new Row($('ended-people')).update([{ person: seat, state: '' }]);
+  }
   write('ended-text', t(endText[reason]));
   setOpen(true);
   $('ended-title').focus();

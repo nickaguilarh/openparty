@@ -74,7 +74,7 @@ test('host-only control and removing someone', async ({ web, person }) => {
   await expect(ana.party.locator('#people li:not(.empty)')).toHaveCount(3);
   await Promise.all([ben.openSharedVideo(), cat.openSharedVideo()]);
 
-  await ana.party.getByRole('button', { name: 'Settings' }).click();
+  await ana.openSettings('Party');
   await ana.party.getByLabel(/Only the host/).check();
   await ana.video.keyboard.press('Escape');
   await ana.control('play');
@@ -84,7 +84,8 @@ test('host-only control and removing someone', async ({ web, person }) => {
 
   await ana.party.getByRole('button', { name: /^Ben,/ }).click();
   await ana.party.getByRole('button', { name: 'Remove Ben' }).click();
-  await ana.party.getByRole('button', { name: 'Remove Ben from the party?' }).click();
+  await expect(ana.party.locator('#person')).toContainText('Remove Ben from the party?');
+  await ana.party.getByRole('button', { name: 'Remove', exact: true }).click();
   await expect(ben.party.locator('#ended')).toContainText('removed you');
   // Everyone else moves to a new private room, and the old invite stops working.
   await expect(ana.party.locator('#people li:not(.empty)')).toHaveCount(2);

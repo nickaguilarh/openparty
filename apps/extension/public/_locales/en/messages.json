@@ -646,5 +646,29 @@
         "content": "$1"
       }
     }
+  },
+  "statusReturning": {
+    "message": "Returning to the party…"
+  },
+  "statusMoved": {
+    "message": "The party changed videos"
+  },
+  "signal": {
+    "message": "Signal"
+  },
+  "cancel": {
+    "message": "Cancel"
+  },
+  "remove": {
+    "message": "Remove"
+  },
+  "profile": {
+    "message": "Profile"
+  },
+  "settingsSections": {
+    "message": "Settings sections"
+  },
+  "devicesLater": {
+    "message": "Join the call to choose your microphone and camera."
   }
 }

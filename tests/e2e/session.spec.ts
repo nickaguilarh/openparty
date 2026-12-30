@@ -147,8 +147,7 @@ test('the invite stays in the memory of the browser', async ({ web, person }) =>
   await ana.host();
   const invite = await ana.invite();
   expect((await session(ana))?.invite).toBe(invite);
-  await ana.party.getByRole('button', { name: 'Settings' }).click();
-  await ana.party.locator('#connection summary').click();
+  await ana.openSettings('Connection details');
   const report = await ana.party.locator('#connection-log').textContent();
   const elsewhere = await ana.inside(
     async () => JSON.stringify([await chrome.storage.local.get(), await chrome.storage.sync.get()]),

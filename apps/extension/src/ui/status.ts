@@ -1,6 +1,6 @@
 import type { CallProblem, TransportProblem } from '@openparty/p2p';
 import { type MessageKey, t } from '../i18n.ts';
-import type { EndReason, PartyStatus, PartyView, PersonView } from '../messages.ts';
+import type { EndReason, PartyView, PersonView } from '../messages.ts';
 
 export const presenceText = {
   ready: 'presenceReady',
@@ -114,7 +114,50 @@ export function relayNote({ people, call }: PartyView): string | undefined {
   return t(names.length > 1 ? 'relayNoteMany' : 'relayNoteOne', names.join(', '));
 }
 
-type StatusKind = PartyStatus['kind'];
-/** With these there is no party to show yet, so the conversation can wait. */
-export const isOutside = (kind: StatusKind): boolean =>
-  ['failed', 'retrying', 'connecting', 'reply'].includes(kind);
+/**
+ * How the top of the chat looks. `now`: one line, with the people below. `lit`: the lit screen
+ * with the people in front of it. `plain`: only what has to be done next.
+ */
+export type Look = 'now' | 'lit' | 'plain';
+
+export function lookOf({ status, mode }: Pick<PartyView, 'status' | 'mode'>): Look {
+  switch (status.kind) {
+    case 'failed':
+      return 'plain';
+    case 'alone':
+      return mode === 'manual' ? 'plain' : 'lit';
+    case 'connecting':
+    case 'retrying':
+    case 'reply':
+    case 'missing':
+    case 'noTab':
+      return 'lit';
+    default:
+      return 'now';
+  }
+}
+
+/** Like `statusText`, for the chat. `moved`: we were already watching another video together. */
+export function chatStatus(view: PartyView, moved: boolean): { text: string; detail?: string } {
+  const { status, people } = view;
+  const usual = statusText(view);
+  const count = t('peopleCount', people.length);
+  switch (status.kind) {
+    case 'connecting':
+    case 'retrying':
+      // Someone we already know is there, so this is not the first time.
+      return people.length > 1 ? { ...usual, text: t('statusReturning') } : usual;
+    case 'missing':
+      return moved ? { ...usual, text: t('statusMoved') } : usual;
+    case 'ready':
+      return { ...usual, detail: count };
+    case 'playing':
+      return status.notOpen.length > 0 ? usual : { ...usual, detail: count };
+    case 'paused':
+      return status.notOpen.length > 0
+        ? usual
+        : { text: t('statusPausedText', clock(status.positionMs)), detail: count };
+    default:
+      return usual;
+  }
+}

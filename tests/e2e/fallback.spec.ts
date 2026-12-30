@@ -29,11 +29,11 @@ test('stays in sync through the relays when browsers cannot connect', async ({
 
   // The seat says it at all times, and a press explains it.
   await expect(ana.party.locator('#people')).toContainText('No camera');
-  await ana.party.getByRole('button', { name: 'Ben Secreto: no camera or voice' }).click();
-  await expect(ana.party.locator('.link-detail')).toContainText('Connected through relays');
-  await expect(ana.party.locator('.link-detail')).toBeInViewport({ ratio: 1 });
+  await ana.party.getByRole('button', { name: /^Ben Secreto,.*No camera/ }).click();
+  await expect(ana.party.locator('#person-notes')).toContainText('cannot connect directly');
+  await expect(ana.party.locator('#person-facts')).toBeHidden();
   await ana.video.screenshot({ path: 'test-results/relay-detail.png' });
-  await ana.party.locator('.link-detail').click();
+  await ana.video.keyboard.press('Escape');
 
   // The notice waits for the call, where it matters.
   await expect(ana.party.locator('#relay-note')).toBeHidden();
@@ -45,8 +45,7 @@ test('stays in sync through the relays when browsers cannot connect', async ({
   await expect(ana.party.locator('#turn-url')).toBeVisible();
   await ana.party.locator('#settings-close').click();
 
-  await ana.party.getByRole('button', { name: 'Settings' }).click();
-  await ana.party.locator('#connection summary').click();
+  await ana.openSettings('Connection details');
   await expect(ana.party.locator('#connection-log')).toContainText('through the relays');
 
   const seen = relay.received.join('\n');
@@ -85,8 +84,7 @@ test('the invite lends the TURN server of the host', async ({ web, person }) => 
   await ben.join(await ana.invite());
   await expect(ben.party.locator('#people li:not(.empty)')).toHaveCount(2);
 
-  await ben.party.getByRole('button', { name: 'Settings' }).click();
-  await ben.party.locator('#connection summary').click();
+  await ben.openSettings('Connection details');
   await expect(ben.party.locator('#connection-log')).toContainText('turn:turn.invalid:3478');
   // Lent for this party only: it is not saved as the guest's own.
   await expect(ben.party.locator('#turn-url')).toHaveValue('');

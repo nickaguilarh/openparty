@@ -24,6 +24,7 @@ test('the row invites, shows people and opens their options', async ({ web, pers
   await ana.host();
   await shot(ana.video, 'alone');
   await expect(ana.party.locator('#people .empty')).toHaveCount(3);
+  await expect(ana.party.locator('#invite-text')).toHaveValue(/op1r\./);
   const invite = await ana.invite();
 
   // A free seat copies the same invite.
@@ -42,7 +43,11 @@ test('the row invites, shows people and opens their options', async ({ web, pers
   await ben.openSharedVideo();
   await ana.control('play');
   await expect(ana.party.locator('#status')).toHaveText('Watching together');
-  await expect(ana.party.locator('#people .empty')).toHaveCount(2);
+  await expect(ana.party.locator('#status-detail')).toHaveText('2 people');
+  // With company, a button takes the place of the free seats.
+  await expect(ana.party.locator('#people .empty')).toHaveCount(0);
+  await ana.party.locator('#invite').click();
+  await expect(ana.party.locator('#announce')).toHaveText('Invite copied');
 
   await Promise.all([ana, ben].map((each) => each.party.locator('#mic').click()));
   await Promise.all(
@@ -82,6 +87,9 @@ test('the row invites, shows people and opens their options', async ({ web, pers
   await again.join(invite);
   await again.party.locator('#mic').click();
   await expect.poll(() => ana.voices()).toEqual([[0.3, false]]);
+  await ana.party.getByRole('button', { name: /^Ben,/ }).click();
+  await expect(ana.party.getByLabel('Volume of Ben')).toHaveValue('0.3');
+  await expect(ana.party.getByRole('button', { name: 'Mute Ben' })).toBeVisible();
 });
 
 test('Picture in Picture floats friends, messages and reactions', async ({ web, person }) => {
@@ -135,8 +143,7 @@ test('settings are saved and explained', async ({ web, person }) => {
   const ana = await person('Ana');
   await ana.openVideo(`${web.url}/watch`);
   await ana.host();
-  await ana.party.getByRole('button', { name: 'Settings' }).click();
-  await ana.party.getByText('Network', { exact: true }).click();
+  await ana.openSettings('Network');
   await ana.party.getByLabel(/^Relays/).fill('http://wrong');
   await ana.party.getByRole('button', { name: 'Save' }).click();
   await expect(ana.party.locator('#settings-notice')).toContainText('not valid');
@@ -163,6 +170,13 @@ test('a failed connection can be tried again with the same invite', async ({ web
   await expect(ben.party.locator('#debug-log')).toContainText('relay ws://localhost:9: closed');
   await shot(ben.video, 'failed');
   await expectAccessible(ben.party);
+  // Only what helps is left, and closing the settings goes back to what opened them.
+  await expect(ben.party.locator('#conversation')).toBeHidden();
+  await expect(ben.party.locator('#mic')).toBeHidden();
+  await ben.party.getByRole('button', { name: 'Open settings' }).click();
+  await expect(ben.party.getByLabel(/^Relays/)).toBeVisible();
+  await ben.video.keyboard.press('Escape');
+  await expect(ben.party.locator('#failed-settings')).toBeFocused();
   await mend(ben);
   await ben.party.getByRole('button', { name: 'Try again' }).click();
   await ben.waitForParty();
@@ -177,8 +191,13 @@ test('a retry connects by itself once the relay answers', async ({ web, person }
   await breakRelays(ben);
   await ben.join(invite);
   await expect(ben.party.locator('#status-detail')).toContainText('Trying again');
+  await expect(ben.party.getByLabel('Write a message')).toBeDisabled();
+  await expect(ben.party.locator('#mic')).toBeDisabled();
+  await shot(ben.video, 'connecting');
+  await expectAccessible(ben.party);
   await mend(ben);
   await expect(ben.party.locator('#people li:not(.empty)')).toHaveCount(2);
+  await expect(ben.party.getByLabel('Write a message')).toBeEnabled();
   await expect(ben.party.locator('#debug')).toBeHidden();
 });
 

@@ -7,9 +7,20 @@ import { ProfileForm } from './profile-form.ts';
 const field = (id: string) => $<HTMLInputElement>(id);
 const area = (id: string) => $<HTMLTextAreaElement>(id);
 
+const SECTIONS = ['profile', 'party', 'devices', 'network', 'connection'] as const;
+type Section = (typeof SECTIONS)[number];
+
+/** How long a switch waits for the party to agree before showing what the party says. */
+const AGREE_MS = 3000;
+
 /** The settings, in the center of the page. The frame of the chat covers it while they are open. */
 export class SettingsDialog {
   readonly #dialog = $<HTMLDialogElement>('settings');
+  #section: Section = 'profile';
+  /** Gets the focus back. Safari does not focus a button that is clicked, so it cannot know. */
+  #opener: HTMLElement | undefined;
+  /** Switches just pressed. A view that was already on its way would turn them back. */
+  readonly #pressed = new Map<string, ReturnType<typeof setTimeout>>();
   #saving = false;
   #readsLog = false;
 
@@ -17,7 +28,7 @@ export class SettingsDialog {
     const form = new ProfileForm((profile) => client.send({ type: 'profile', profile }));
     client.on('settings', ({ settings, profile, invalid }) => {
       if (profile) form.show(profile);
-      field('lower-volume').checked = settings.lowerVolume;
+      this.#drawSwitch('lower-volume', settings.lowerVolume);
       if (this.#saving) $('settings-notice').textContent = t(invalid ? 'settingsError' : 'saved');
       this.#saving = false;
       // What was typed stays, so it can be corrected.
@@ -43,13 +54,20 @@ export class SettingsDialog {
       if ($('connection-log').textContent !== text) $('connection-log').textContent = text;
     });
 
-    $('settings-open').addEventListener('click', () => this.open());
+    $('sections').ariaLabel = t('settingsSections');
+    $('connection-log').ariaLabel = t('debugTitle');
+    for (const section of SECTIONS) {
+      $(`go-${section}`).addEventListener('click', () => this.#show(section));
+    }
+    $('settings-open').addEventListener('click', () => this.open($('settings-open')));
     $('settings-close').addEventListener('click', () => this.close());
     this.#dialog.addEventListener('close', () => {
       window.parent.postMessage({ [SIDEBAR_COVER]: false }, '*');
       this.draw();
+      this.#opener?.focus();
+      // What opened it can be gone by now.
+      if (document.activeElement !== this.#opener) $('settings-open').focus();
     });
-    $('connection').addEventListener('toggle', () => this.draw());
     $('connection-copy').addEventListener('click', async () => {
       await navigator.clipboard.writeText($('connection-log').textContent ?? '');
       $('connection-copied').textContent = t('copied');
@@ -61,12 +79,25 @@ export class SettingsDialog {
     return this.#dialog.open;
   }
 
-  open(section?: 'network'): void {
-    if (section === 'network') $<HTMLDetailsElement>('network-details').open = true;
-    $('settings-notice').textContent = '';
+  open(opener: HTMLElement, section: Section = 'profile'): void {
+    this.#opener = opener;
+    for (const id of ['settings-notice', 'profile-notice', 'connection-copied']) {
+      $(id).textContent = '';
+    }
     window.parent.postMessage({ [SIDEBAR_COVER]: true }, '*');
     this.#dialog.showModal();
     this.client.send({ type: 'devices' });
+    this.#show(section);
+  }
+
+  #show(section: Section): void {
+    this.#section = section;
+    for (const each of SECTIONS) {
+      $(`section-${each}`).hidden = each !== section;
+      const button = $(`go-${each}`);
+      if (each === section) button.setAttribute('aria-current', 'true');
+      else button.removeAttribute('aria-current');
+    }
     this.draw();
   }
 
@@ -78,20 +109,43 @@ export class SettingsDialog {
     const { view } = this.client;
     if (!view) return;
     $('control-row').hidden = !view.isHost;
-    field('host-only').checked = view.control === 'host';
-    field('push-to-talk').checked = view.call.pushToTalk;
+    this.#drawSwitch('host-only', view.control === 'host');
+    this.#drawSwitch('push-to-talk', view.call.pushToTalk);
     $('devices').hidden = !view.call.inCall;
+    $('devices-later').hidden = view.call.inCall;
     // The chat shows the same text while there is trouble.
-    const wanted = view.troubled || (this.#dialog.open && $<HTMLDetailsElement>('connection').open);
+    const wanted = view.troubled || (this.#dialog.open && this.#section === 'connection');
     if (wanted === this.#readsLog) return;
     this.#readsLog = wanted;
     this.client.send({ type: 'log', on: wanted });
   }
 
+  /** Keeps what was pressed until the party agrees, or until it had time to and did not. */
+  #drawSwitch(id: string, on: boolean): void {
+    if (this.#pressed.has(id) && field(id).checked !== on) return;
+    this.#settle(id);
+    field(id).checked = on;
+  }
+
+  #settle(id: string): void {
+    clearTimeout(this.#pressed.get(id));
+    this.#pressed.delete(id);
+  }
+
   #connectFields(): void {
     const { client } = this;
     const onToggle = (id: string, send: (on: boolean) => void) =>
-      field(id).addEventListener('change', () => send(field(id).checked));
+      field(id).addEventListener('change', () => {
+        this.#settle(id);
+        const giveUp = () => {
+          this.#settle(id);
+          const { settings } = client;
+          if (settings) this.#drawSwitch('lower-volume', settings.lowerVolume);
+          this.draw();
+        };
+        this.#pressed.set(id, setTimeout(giveUp, AGREE_MS));
+        send(field(id).checked);
+      });
     onToggle('host-only', (on) => client.send({ type: 'control', mode: on ? 'host' : 'everyone' }));
     onToggle('push-to-talk', (on) => client.send({ type: 'pushToTalk', on }));
     onToggle('lower-volume', (lowerVolume) =>

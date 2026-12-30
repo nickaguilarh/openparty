@@ -646,5 +646,29 @@
         "content": "$1"
       }
     }
+  },
+  "statusReturning": {
+    "message": "Volviendo a la fiesta…"
+  },
+  "statusMoved": {
+    "message": "La fiesta cambió de video"
+  },
+  "signal": {
+    "message": "Señal"
+  },
+  "cancel": {
+    "message": "Cancelar"
+  },
+  "remove": {
+    "message": "Sacar"
+  },
+  "profile": {
+    "message": "Perfil"
+  },
+  "settingsSections": {
+    "message": "Secciones de ajustes"
+  },
+  "devicesLater": {
+    "message": "Entra a la llamada para elegir tu micrófono y tu cámara."
   }
 }

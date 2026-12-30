@@ -1329,3 +1329,603 @@ body.rain {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/*
+ * The party in the page: design/party-in-page.html. The chat goes from one line of status with
+ * the people below it, to the lit screen (`lit`), to only what has to be done next (`plain`).
+ */
+.op.over .window {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--noche);
+}
+/* What is written always stays in reach: only this part scrolls. */
+.op.over .top {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding: 6px 10px 8px;
+  overflow-y: auto;
+}
+.op.over .top > * {
+  flex: none;
+}
+.op.over:is(.lit, .plain) .top {
+  gap: 14px;
+  padding: 14px;
+}
+.op.over .window > .chat {
+  flex: 1 0 auto;
+  justify-content: end;
+}
+.op.over .window > .chat:has(.lines:not([hidden])) {
+  flex-basis: 190px;
+}
+.op.over .top :is(button, .button):not(.main, .figure),
+.op.over .controls button:not([aria-pressed="true"]),
+.op.over .write button,
+.op.sheet :where(:is(button, .button):not(.main)) {
+  background: var(--sala);
+}
+.op.over.outside #float {
+  display: none;
+}
+.op.over .alert {
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* One line of status. */
+.op.over .screen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 0 0 0 4px;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+}
+.op.over .words {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.op.over .screen h1 {
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.op.over .screen p {
+  max-width: none;
+  font-size: 14px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+.op.over .screen button {
+  flex: 1 0 100%;
+  margin: 0;
+}
+.op.over .screen #invite {
+  flex: none;
+  min-height: 36px;
+  padding: 0 12px 0 8px;
+}
+.op.over .screen .main {
+  background: var(--pantalla);
+  color: var(--noche);
+}
+.op.over .screen .main:hover {
+  background: #fff;
+}
+.op.over .screen :focus-visible {
+  outline-color: var(--papel);
+}
+
+/* The lit screen, with the people in front of it. */
+.op.over.lit .screen {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  padding: 16px 16px 58px;
+  border-radius: 22px 22px 6px 6px;
+  background: var(--pantalla);
+  color: var(--noche);
+}
+.op.over:is(.lit, .plain) .screen h1 {
+  font-size: 22px;
+  line-height: 26px;
+  font-weight: 800;
+}
+.op.over.lit .screen p {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 22px;
+}
+.op.over.lit .screen .main {
+  margin-top: 6px;
+  padding: 0 14px;
+  background: var(--noche);
+  color: var(--papel);
+}
+.op.over.lit .screen .main:hover {
+  background: var(--sala);
+}
+.op.over.lit .screen :focus-visible {
+  outline-color: var(--noche);
+}
+.op.over.lit .relay-note {
+  order: 1;
+}
+.op.over.lit .top > :is(.field, .panel, #debug) {
+  order: 2;
+}
+.op.over.plain .screen {
+  padding: 0;
+}
+.op.over.plain .screen :is(h1, p) {
+  font-size: 15px;
+  line-height: 22px;
+}
+.op.over.plain .words {
+  flex-basis: 100%;
+}
+.op.over.plain #status-detail {
+  color: var(--suave);
+  font-size: 13px;
+  line-height: 18px;
+}
+.op.over .top .panel {
+  gap: 8px;
+  padding: 0;
+  border-radius: 0;
+}
+.op.over .top #debug {
+  margin: 0;
+  font-size: 15px;
+}
+.op.over .top #debug .log {
+  padding: 10px;
+  background: #0c1520;
+}
+.op.over .top #debug button {
+  width: 100%;
+}
+.op.over .relay-note {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--sala);
+}
+
+/* The people: cameras two by two, and a bench of figures. */
+.op .crew {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.op .crew .person {
+  align-content: start;
+  order: 1;
+  --h: 46px;
+  --w: 36px;
+}
+.op .crew .figure {
+  align-self: end;
+  border-radius: 18px 18px 5px 5px;
+  box-shadow: none;
+}
+.op .crew button.figure:hover,
+.op .crew .speaking .figure {
+  box-shadow: 0 0 0 3px var(--pantalla);
+  filter: none;
+}
+.op .crew .person.speaking .figure::before {
+  content: none;
+}
+/* The name and the signal are part of what can be pressed. */
+.op .crew .person.speaking .figure::after,
+.op .crew button.figure::after {
+  content: "";
+  position: absolute;
+  inset: -4px -14px -42px;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+}
+.op .crew .figure b {
+  margin: 6px 0 0;
+  font-size: 17px;
+}
+.op .crew .figure img {
+  top: 3px;
+  left: 3px;
+  width: calc(100% - 6px);
+}
+.op .crew .name {
+  max-width: 100%;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.op .crew .state {
+  max-width: 100%;
+  font-size: 12px;
+  line-height: 16px;
+}
+.op .crew .person[data-presence="ready"]:not(.cam) .state,
+.op .crew .empty .state {
+  display: none;
+}
+.op .crew .person.loading .figure {
+  height: 26px;
+  margin-top: 20px;
+}
+.op .crew .person.loading .figure b {
+  margin-top: 1px;
+}
+.op .crew .person .link {
+  position: static;
+  width: auto;
+  height: 16px;
+  background: none;
+  pointer-events: none;
+}
+.op .bars {
+  display: inline-flex;
+  gap: 2px;
+  align-items: end;
+  height: 12px;
+  color: var(--pantalla);
+}
+.op .bars b {
+  width: 3px;
+  height: 4px;
+  border-radius: 1px;
+  background: currentColor;
+}
+.op .bars b:nth-child(2) {
+  height: 8px;
+}
+.op .bars b:nth-child(3) {
+  height: 12px;
+}
+.op .bars.fair {
+  color: var(--linterna);
+}
+.op .bars.poor {
+  color: #ff9b85;
+}
+.op .bars.fair b:nth-child(3),
+.op .bars.poor b:nth-child(n + 2) {
+  opacity: 0.3;
+}
+
+.op.over .crew.stage {
+  margin: 0 -6px;
+}
+.op .crew.stage .person:not(.cam) {
+  margin-top: 4px;
+}
+.op .crew .person.cam {
+  grid-column: span 2;
+  order: 0;
+}
+.op .crew .person.cam[data-tile="wide"] {
+  grid-column: 1 / -1;
+}
+.op .crew .person.cam[data-tile="last"] {
+  grid-column: 2 / span 2;
+}
+/* The bench starts on its own line, also after a camera that is alone in the last one. */
+.op .crew .person.first {
+  grid-column-start: 1;
+}
+.op .crew .person.cam .figure {
+  width: 100%;
+  height: auto;
+  margin: 0;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+}
+.op .crew .person.cam .figure::after {
+  content: none;
+}
+.op .crew .person.cam .figure:focus-visible {
+  outline-offset: -3px;
+}
+.op .crew .figure video {
+  border: 0;
+  object-position: 50% 30%;
+}
+/* On the picture, so it can have the whole tile. */
+.op .crew .person.cam :is(.name, .state) {
+  position: absolute;
+  z-index: 1;
+  bottom: 6px;
+  left: 6px;
+  max-width: calc(100% - 12px);
+  margin: 0;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: #14212fe6;
+  color: var(--c);
+  font-size: 12px;
+  line-height: 20px;
+  pointer-events: none;
+}
+.op .crew .person.cam .state {
+  bottom: 30px;
+  color: var(--papel);
+}
+.op .crew .person.cam[data-presence="ready"] .state {
+  display: none;
+}
+.op .crew .person.cam .link {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: auto;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: #14212fe6;
+}
+
+/* In front of the lit screen. */
+.op.over.lit .crew:not(.stage) {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  justify-content: center;
+  align-items: end;
+  margin-top: -66px;
+}
+.op.over.lit .crew:not(.stage) .person {
+  --h: 64px;
+  --w: 40px;
+  max-width: 56px;
+}
+.op.over.lit .crew:not(.stage) .figure {
+  border-radius: 20px 20px 6px 6px;
+  box-shadow: 0 0 0 6px var(--noche);
+}
+.op.over.lit .crew:not(.stage) .figure b {
+  margin-top: 8px;
+}
+.op.over.lit .crew:not(.stage) .name {
+  margin-top: 4px;
+}
+.op.over.lit .crew:not(.stage) .person:is(.loading, .empty) .figure {
+  height: 40px;
+  margin-top: 24px;
+}
+.op.over.lit .crew:not(.stage) .empty .figure {
+  background: var(--noche);
+  font: 700 22px / 24px var(--display);
+}
+.op.over.lit .crew:not(.stage) :is(.state, .link) {
+  display: none;
+}
+.op.over.lit:has(.crew.stage) .screen {
+  padding-bottom: 16px;
+}
+
+/* Conversation */
+.op.over .lines {
+  padding: 10px 14px;
+  border-top: 2px solid var(--sala);
+}
+.op.over .reactions {
+  padding: 2px 6px;
+}
+.op.over .reactions button {
+  font-size: 20px;
+}
+.op.over .chat .write {
+  gap: 6px;
+  padding: 2px 10px 8px;
+  border: 0;
+}
+.op.over .write input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border-color: var(--borde);
+  border-radius: 12px;
+}
+.op.over .write button {
+  flex: none;
+  width: 44px;
+  color: var(--papel);
+}
+.op.over .write :focus-visible {
+  outline-offset: 2px;
+}
+.op.over .controls button {
+  gap: 6px;
+  padding: 0 8px;
+}
+.op.over .controls.in-call button {
+  flex: 1 1 auto;
+}
+.op.over .controls:not(.in-call) #camera,
+.op.over .controls.in-call #call-leave {
+  flex: none;
+  width: 52px;
+}
+
+/* Popups: one person over the chat, and the settings in the center of the page. */
+.op.sheet {
+  width: calc(100% - 16px);
+  max-width: none;
+  max-height: calc(100% - 16px);
+  padding: 8px 14px 14px;
+  overflow-y: auto;
+  border: 2px solid var(--borde);
+  border-radius: 16px;
+  background: var(--noche);
+  color: var(--papel);
+  box-shadow: 0 12px 32px #0009;
+}
+.op.sheet[open] {
+  display: grid;
+  gap: 12px;
+}
+.op.sheet::backdrop {
+  background: #0c1520b3;
+}
+.op.person-sheet {
+  max-width: 304px;
+  margin: 8px 8px auto auto;
+}
+.op.sheet :is(h1, h2) {
+  overflow: hidden;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+}
+.op.sheet .title button {
+  flex: none;
+  width: 40px;
+  min-height: 40px;
+  margin-right: -8px;
+  padding: 0;
+  background: none;
+}
+.op.sheet .title button:focus-visible {
+  outline-offset: -3px;
+}
+.op.sheet button.plain {
+  background: none;
+}
+.op .options,
+.op .stack {
+  display: grid;
+  gap: 12px;
+}
+.op .facts {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 2px 12px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--sala);
+  font-size: 13px;
+  line-height: 20px;
+}
+.op .facts dd {
+  margin: 0;
+  text-align: right;
+}
+.op.settings {
+  width: min(600px, 100% - 32px);
+  max-height: calc(100% - 32px);
+  padding: 14px 20px 20px;
+}
+/* The same height for every section, so the list does not move under the pointer. */
+.op .split {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 24px;
+  height: 400px;
+  max-height: calc(100vh - 120px);
+}
+.op .split nav {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.op .split nav button {
+  justify-content: start;
+  padding: 0 14px;
+  background: none;
+  text-align: left;
+}
+.op .split nav button[aria-current] {
+  background: var(--sala);
+}
+/* The padding leaves room for the outline of what has the focus. */
+.op .split section {
+  align-content: start;
+  margin: -6px;
+  padding: 6px;
+  overflow-y: auto;
+}
+.op .split .inline {
+  align-items: center;
+}
+.op .split .crew {
+  display: block;
+}
+.op .split .crew :is(.name, .state) {
+  display: none;
+}
+.op .split .seats {
+  padding: 6px;
+}
+.op .split .seats input {
+  width: 24px;
+  height: 34px;
+  border-radius: 12px 12px 4px 4px;
+}
+.op .split .seats input:checked {
+  box-shadow:
+    0 0 0 3px var(--noche),
+    0 0 0 6px var(--papel);
+}
+.op .split .seats input:focus-visible {
+  outline-offset: 7px;
+}
+.op .split .switch {
+  line-height: 20px;
+}
+.op .log {
+  max-height: 170px;
+  margin: 0;
+  padding: 10px;
+  overflow: auto;
+  border-radius: 10px;
+  background: #0c1520;
+  color: var(--papel);
+  font:
+    11px / 16px ui-monospace,
+    monospace;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.op .split .log {
+  max-height: 260px;
+}
+@media (width < 560px) {
+  .op .split {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 14px;
+    height: 560px;
+  }
+  .op .split nav {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* The wait hides the moment in which the frame is still as narrow as the chat. */
+  .op.sheet[open],
+  .op.sheet[open]::backdrop {
+    animation: appear 160ms ease-out 30ms backwards;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

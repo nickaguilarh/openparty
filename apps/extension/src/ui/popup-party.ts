@@ -1,6 +1,6 @@
 import { browser } from 'wxt/browser';
 import { t } from '../i18n.ts';
-import type { EndReason, PersonView } from '../messages.ts';
+import type { EndReason, PartyStatus, PersonView } from '../messages.ts';
 import { POPUP_PORT } from '../messages.ts';
 import { request } from '../requests.ts';
 import { loadSession, type Session } from '../session.ts';
@@ -12,7 +12,11 @@ import { PartyClient } from './party-client.ts';
 import { faceElement } from './people.ts';
 import { type CurrentTab, showNotice } from './popup-start.ts';
 import { pressTwice } from './press-twice.ts';
-import { callText, isOutside, personName, personState, problemText, statusText } from './status.ts';
+import { callText, personName, personState, problemText, statusText } from './status.ts';
+
+/** With these there is no party to show yet. */
+const isOutside = (kind: PartyStatus['kind']): boolean =>
+  ['failed', 'retrying', 'connecting', 'reply'].includes(kind);
 
 const count = (people: number): string =>
   people === 1 ? t('onePerson') : t('peopleCount', people);

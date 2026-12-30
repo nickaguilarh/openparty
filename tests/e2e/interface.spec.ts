@@ -1,5 +1,11 @@
 import { expect, expectAccessible, shot, test } from './fixtures.ts';
 
+/** A message of the party that has not reached the chat. */
+interface Held {
+  message: { view?: { control: string } };
+  pass: () => void;
+}
+
 test('chat at the side of the video', async ({ web, person }) => {
   const ana = await person('Ana');
   await ana.openVideo(`${web.url}/watch`);
@@ -133,12 +139,11 @@ test('everything happens in the page, without another window', async ({ web, per
   await ben.join(await ana.invite());
   const chat = ana.party;
 
-  // Signal bars for the friend, on their face; pressing them shows the delay.
+  // Signal bars for the friend, by their face; pressing it shows the delay.
   await expect(chat.locator('#people .bars')).toHaveCount(1);
-  const signal = chat.getByRole('button', { name: /^Signal with Ben/ });
-  await signal.click();
-  await expect(chat.locator('.link-detail')).toContainText(/Latency\d+ ms/);
-  await signal.click();
+  await chat.getByRole('button', { name: /^Ben,.*Signal: / }).click();
+  await expect(chat.locator('#person-facts')).toContainText(/Latency\d+ ms/);
+  await chat.locator('#person-close').click();
   await chat.locator('#camera').click();
   await expect(chat.locator('#camera')).toHaveAttribute('aria-pressed', 'true');
   await expect(chat.locator('#mic')).toHaveAttribute('aria-pressed', 'true');
@@ -164,12 +169,15 @@ test('everything happens in the page, without another window', async ({ web, per
   // They always hold the connection details, folded until asked for.
   const report = chat.locator('#connection-log');
   await expect(report).toBeHidden();
-  await chat.locator('#connection summary').click();
+  await chat.getByRole('button', { name: 'Connection details' }).click();
   await expect(report).toContainText(/ICE: .*relay ws:.*friend 1: \d+ ms, \d+ % loss, direct/s);
   await expectAccessible(chat);
   await shot(ana.video, 'settings-open');
-  await chat.locator('#settings-close').click();
+  // Escape closes only the settings, and the focus goes back to what opened them.
+  await ana.video.keyboard.press('Escape');
   await expect.poll(async () => (await place())?.width).toBe(320);
+  await expect(chat.locator('#panel')).toBeVisible();
+  await expect(chat.locator('#settings-open')).toBeFocused();
 
   // Folded away, it still says that the camera is on.
   await chat.getByRole('button', { name: 'Close chat' }).click();
@@ -190,4 +198,74 @@ test('everything happens in the page, without another window', async ({ web, per
   await ana.leave();
   await expect(ben.party.locator('#people li:not(.empty)')).toHaveCount(1);
   expect(await windows()).toEqual(before);
+});
+
+test('a pressed switch waits for the party to agree', async ({ web, person }) => {
+  const [ana, ben] = await Promise.all([person('Ana'), person('Ben')]);
+  // Lets the test hold what the party says on its way to the chat, and hand it over in order.
+  await ana.context.addInitScript(() => {
+    if (location.pathname !== '/sidebar.html') return;
+    const connect = chrome.runtime.connect.bind(chrome.runtime);
+    chrome.runtime.connect = ((info: chrome.runtime.ConnectInfo) => {
+      const port = connect(info);
+      const listen = port.onMessage.addListener.bind(port.onMessage);
+      port.onMessage.addListener = (listener) =>
+        listen((message, from) => {
+          const { held } = globalThis as unknown as { held?: Held[] };
+          const pass = () => listener(message, from);
+          if (held) held.push({ message, pass });
+          else pass();
+        });
+      return port;
+    }) as typeof chrome.runtime.connect;
+  });
+  await ana.openVideo(`${web.url}/watch`);
+  await ana.host();
+  await ben.join(await ana.invite());
+  const chat = ana.party;
+  await ana.openSettings('Party');
+  const hostOnly = chat.getByLabel(/Only the host/);
+
+  const hold = () =>
+    chat.evaluate(() => {
+      (globalThis as unknown as { held?: Held[] }).held = [];
+    });
+  /** The modes of control in the views that wait. */
+  const waiting = () =>
+    chat.evaluate(() =>
+      ((globalThis as unknown as { held?: Held[] }).held ?? []).flatMap(
+        ({ message }) => message.view?.control ?? [],
+      ),
+    );
+  const release = (which: 'everyone' | 'all') =>
+    chat.evaluate((which) => {
+      const page = globalThis as unknown as { held?: Held[] };
+      const all = page.held ?? [];
+      const passing = all.filter(
+        ({ message }) => which === 'all' || message.view?.control === which,
+      );
+      page.held = which === 'all' ? undefined : all.filter((each) => !passing.includes(each));
+      for (const { pass } of passing) pass();
+    }, which);
+
+  // A view from before the press arrives after it.
+  await hold();
+  await ben.party.getByRole('button', { name: 'Send 😂' }).click();
+  await expect.poll(waiting).toContain('everyone');
+  await hostOnly.check();
+  await expect.poll(waiting).toContain('host');
+  await release('everyone');
+  await expect(chat.locator('#people .sticker')).toHaveText('😂');
+  expect(await hostOnly.isChecked()).toBe(true);
+  await release('all');
+  expect(await hostOnly.isChecked()).toBe(true);
+
+  // When the party never agrees, the switch goes back to what it says.
+  await hold();
+  await hostOnly.uncheck();
+  await ana.video.waitForTimeout(500);
+  expect(await hostOnly.isChecked()).toBe(false);
+  await expect(hostOnly).toBeChecked();
+  await release('all');
+  await expect(hostOnly).not.toBeChecked();
 });
