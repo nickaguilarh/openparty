@@ -27,10 +27,15 @@ jobs:
       - run: npm ci
       - run: npm run check
 
-  e2e:
-    name: Browser tests
+  # Split between machines, not run together on one: calls with several browsers need the processor.
+  e2e-part:
+    name: Browser tests (${{ matrix.part }} of 4)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,14 +45,33 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: browser
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('node_modules/playwright-core/browsers.json') }}
+      # The machine already has the system libraries, and no test uses the reduced browser.
+      - if: steps.browser.outputs.cache-hit != 'true'
+        run: npx playwright install --no-shell chromium
+      - run: npm run test:e2e -- --shard=${{ matrix.part }}/4
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: e2e-results
+          name: e2e-results-${{ matrix.part }}
           path: test-results
           retention-days: 7
+
+  # One result for all the parts, with the name that `main` requires before merging.
+  e2e:
+    name: Browser tests
+    needs: e2e-part
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.e2e-part.result }}
 
   chrome:
     name: Chrome package
