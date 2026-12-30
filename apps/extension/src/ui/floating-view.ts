@@ -10,6 +10,9 @@ export function connectFloatingView(
   button: HTMLButtonElement,
   send: (message: FromSidebar) => void,
   onFloating: (floating: boolean) => void,
+  /** Shows the cameras in the chat itself. `onCameras` says when they arrive or go. */
+  cameras: HTMLVideoElement,
+  onCameras: () => void,
 ) {
   const video = h('video', { muted: true, playsInline: true, autoplay: true });
   video.ariaHidden = 'true';
@@ -25,6 +28,8 @@ export function connectFloatingView(
     connection.close();
     connection = undefined;
     video.srcObject = null;
+    cameras.srcObject = null;
+    onCameras();
     send({ type: 'mirror', on: false });
   };
 
@@ -46,9 +51,11 @@ export function connectFloatingView(
     if (!open) stop();
   });
   // The small window has a pause button, and a paused picture would be a frozen party.
-  video.addEventListener('pause', () => {
-    if (video.srcObject) void video.play().catch(() => {});
-  });
+  for (const each of [video, cameras]) {
+    each.addEventListener('pause', () => {
+      if (each.srcObject) void each.play().catch(() => {});
+    });
+  }
 
   return {
     /** The copy is made while the chat is open, so it is ready before the click. */
@@ -62,9 +69,12 @@ export function connectFloatingView(
         connection?.close();
         const next = new RTCPeerConnection();
         connection = next;
-        next.ontrack = ({ streams }) => {
-          video.srcObject = streams[0] ?? null;
-          void video.play().catch(() => {});
+        next.ontrack = ({ streams, transceiver }) => {
+          // The party window sends the picture that floats first, then the cameras.
+          const target = transceiver.mid === '0' ? video : cameras;
+          target.srcObject = streams[0] ?? null;
+          void target.play().catch(() => {});
+          onCameras();
         };
         next.onicecandidate = (event) => {
           if (event.candidate)

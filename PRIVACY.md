@@ -23,8 +23,9 @@ invite holds. Camera and voice never do.
 If you add a TURN server, your invites carry its address, user name and password, so that
 friends can use it too. Turn this off in _Settings_.
 
-The Picture in Picture button of the chat over the video copies your friends' cameras into that
-chat, over a connection that never leaves your computer. The video site cannot see inside it.
+The chat at the side of the video shows your friends' cameras, from a copy the party window
+sends it over a connection that never leaves your computer. The video site cannot see inside it.
+It does change the size of the site's page, to make room for the chat.
 
 ## What is stored
 

@@ -82,7 +82,7 @@ and does not depend on background pages staying alive.
 **Video calls.** Off by default; joining a party never turns on a camera or microphone.
 - Controls: camera, microphone, device choice, push-to-talk, mute a person locally,
   volume per person, leave call.
-- Up to 8 people on voice and 4 cameras at once. Video starts at 360p and drops in
+- Up to 8 people on voice and camera, with 4 cameras on screen. Video starts at 360p and drops in
   quality, then to voice only, when the connection is weak. Playback sync has priority.
 - Echo cancellation and noise suppression are on. The film's volume lowers while
   someone speaks (can be disabled), and the window recommends headphones.

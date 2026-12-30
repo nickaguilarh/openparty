@@ -2,7 +2,7 @@ import type { Signal } from '../messages.ts';
 
 /** Where the picture comes from. Drawing stops while nobody watches. */
 export interface Source {
-  share(): MediaStream;
+  share(): MediaStream[];
   unshare(): void;
 }
 
@@ -22,8 +22,10 @@ export class Mirror {
     this.stop();
     const connection = new RTCPeerConnection();
     this.#connection = connection;
-    const stream = this.source.share();
-    for (const track of stream.getTracks()) connection.addTrack(track, stream);
+    // The chat tells the pictures apart by their order.
+    for (const stream of this.source.share()) {
+      for (const track of stream.getTracks()) connection.addTrack(track, stream);
+    }
     connection.onicecandidate = ({ candidate }) => {
       if (candidate) this.send({ candidate: candidate.toJSON() });
     };

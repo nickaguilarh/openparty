@@ -5,13 +5,11 @@ import {
   type PartyView,
   presenceText,
   SIDEBAR_FLOATING,
-  SIDEBAR_MOVE,
   SIDEBAR_PORT,
   SIDEBAR_TOGGLE,
   type ToSidebar,
 } from '../../src/messages.ts';
 import { $, h } from '../../src/ui/dom.ts';
-import { connectDrag } from '../../src/ui/drag.ts';
 import { connectFloatingView } from '../../src/ui/floating-view.ts';
 import { bars, levelText } from '../../src/ui/link.ts';
 import { ChatList, connectChatForm, faceElement } from '../../src/ui/people.ts';
@@ -27,9 +25,14 @@ let seen = 0;
 let view: PartyView | undefined;
 
 $('chat').ariaLabel = t('chat');
-const floating = connectFloatingView($<HTMLButtonElement>('float'), send, (active) => {
-  window.parent.postMessage({ [SIDEBAR_FLOATING]: active }, '*');
-});
+const cameras = $<HTMLVideoElement>('cameras');
+const floating = connectFloatingView(
+  $<HTMLButtonElement>('float'),
+  send,
+  (active) => window.parent.postMessage({ [SIDEBAR_FLOATING]: active }, '*'),
+  cameras,
+  () => render(),
+);
 const mic = $<HTMLButtonElement>('mic');
 const camera = $<HTMLButtonElement>('camera');
 const leave = $<HTMLButtonElement>('leave');
@@ -61,10 +64,15 @@ function render() {
   mic.ariaPressed = String(call.mic);
   mic.ariaLabel = call.inCall ? t('microphone') : t('joinCall');
   camera.ariaPressed = String(call.camera);
-  $('status').textContent = view.status.text;
+  if ($('status').textContent !== view.status.text) $('status').textContent = view.status.text;
   $('continue').hidden = !view.status.canContinue;
+  // Faces are either in the picture of the cameras or drawn as figures.
+  const filmed = cameras.srcObject !== null && view.people.some((person) => person.camera);
+  cameras.hidden = !filmed;
+  const figures = view.people.filter((person) => !(filmed && person.camera));
+  $('people').classList.toggle('only-read', figures.length === 0);
   $('people').replaceChildren(
-    ...view.people.map((person) => {
+    ...figures.map((person) => {
       const figure = h('i', { className: person.presence === 'ready' ? '' : 'low' });
       figure.style.setProperty('--c', person.color);
       figure.append(faceElement(person));
@@ -81,20 +89,25 @@ function render() {
   chat.update(messages, view.people);
 }
 
+/** Remembered, so the chat comes back as you left it, also after the page reloads it. */
+const OPEN_KEY = 'chatOpen';
+
 function setOpen(next: boolean) {
   open = next;
   // Only the size request leaves this frame. It contains nothing private.
   window.parent.postMessage({ [SIDEBAR_TOGGLE]: open }, '*');
   floating.setOpen(open);
   render();
-  if (open) input.focus();
+}
+
+/** A press moves the focus with it. Opening on its own never takes it from the film. */
+function press(next: boolean) {
+  setOpen(next);
+  void browser.storage.local.set({ [OPEN_KEY]: next });
+  if (next) input.focus();
   else $('open').focus();
 }
 
-// The frame cannot move itself: it asks the script that placed it.
-connectDrag((dx, dy, done) => {
-  window.parent.postMessage({ [SIDEBAR_MOVE]: { dx, dy, done } }, '*');
-});
 mic.addEventListener('click', () => send({ type: 'mic' }));
 camera.addEventListener('click', () => send({ type: 'camera' }));
 $('window').addEventListener('click', () => send({ type: 'show' }));
@@ -104,11 +117,11 @@ leave.addEventListener('click', () => {
   send({ type: 'leave' });
 });
 askToLeave(false);
-$('open').addEventListener('click', () => setOpen(true));
-$('close').addEventListener('click', () => setOpen(false));
+$('open').addEventListener('click', () => press(true));
+$('close').addEventListener('click', () => press(false));
 $('continue').addEventListener('click', () => send({ type: 'continue' }));
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && open) setOpen(false);
+  if (event.key === 'Escape' && open) press(false);
 });
 $('reaction-picker').append(reactionPicker((emoji) => send({ type: 'reaction', emoji })));
 connectChatForm($<HTMLFormElement>('form'), (text) => send({ type: 'chat', text }));
@@ -124,3 +137,4 @@ port.onDisconnect.addListener(() => {
   document.body.hidden = true;
 });
 render();
+void browser.storage.local.get(OPEN_KEY).then((stored) => setOpen(stored[OPEN_KEY] !== false));

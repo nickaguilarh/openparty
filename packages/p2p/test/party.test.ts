@@ -348,7 +348,7 @@ describe('calls', () => {
     callB.close();
   });
 
-  it('allows four cameras at once', async () => {
+  it('lets more than four people show a camera', async () => {
     const tracks = stubDevices();
     const a = party('a');
     const status = { inCall: true, mic: true, camera: true };
@@ -361,8 +361,8 @@ describe('calls', () => {
     await settle();
     const call = new Call(a);
     await call.join();
-    await expect(call.setCamera(true)).rejects.toMatchObject({ problem: 'too-many-cameras' });
-    expect(tracks.filter((track) => track.kind === 'video')).toEqual([]);
+    await call.setCamera(true);
+    expect(tracks.filter((track) => track.kind === 'video')).toHaveLength(1);
     call.close();
   });
 });

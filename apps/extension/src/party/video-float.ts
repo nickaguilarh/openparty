@@ -1,6 +1,6 @@
 import { RISE_MS } from '../messages.ts';
 import { h } from '../ui/dom.ts';
-import { draw, type Face, HEIGHT, type Picture, WIDTH } from './frame.ts';
+import { draw, drawCameras, type Face, gridSize, HEIGHT, type Picture, WIDTH } from './frame.ts';
 
 const FRAME_MS = 50;
 const MESSAGE_MS = 12_000;
@@ -19,6 +19,8 @@ export interface VideoFloatView {
   people: VideoFloatPerson[];
   /** Stays for as long as it is true. */
   notice: string | undefined;
+  /** Whose cameras are on screen, in the order of their places. */
+  shown: readonly string[];
   /** Shown for a while after it arrives. */
   message: { key: string; name: string; color: string; text: string } | undefined;
   micOff: string | undefined;
@@ -36,6 +38,8 @@ export class VideoFloat {
 
   // Never put in the page: a canvas on screen is only captured while the window is painted.
   readonly #canvas = h('canvas', { width: WIDTH, height: HEIGHT });
+  /** Only the cameras, for the chat at the side of the film. */
+  readonly #grid = h('canvas', gridSize(0));
   /** Videos must be in the page to play, but need not be seen. */
   readonly #home = h('div', { ariaHidden: 'true' });
   readonly #cameras = new Map<string, HTMLVideoElement>();
@@ -76,16 +80,16 @@ export class VideoFloat {
     else if (this.ownWindow && !this.#stopClock) this.#paint();
   }
 
-  /** Lends the picture, and keeps drawing it until `unshare`. */
-  share(): MediaStream {
+  /** Lends the picture and the cameras, and keeps drawing them until `unshare`. */
+  share(): MediaStream[] {
     this.#shared = true;
     this.#mount();
     this.#startClock();
     this.#paint();
-    const stream = this.#canvas.captureStream();
+    const streams = [this.#canvas.captureStream(), this.#grid.captureStream()];
     // The stream only carries frames drawn after someone started listening.
     for (const delay of [0, 100, 500]) setTimeout(() => this.#paint(), delay);
-    return stream;
+    return streams;
   }
 
   unshare(): void {
@@ -191,7 +195,15 @@ export class VideoFloat {
     // a hidden window would send one frame and stop. Setting the size starts over.
     this.#canvas.width = WIDTH;
     const context = this.#canvas.getContext('2d');
-    if (context) draw(context, this.#picture(view));
+    const { picture, faces } = this.#picture(view);
+    if (context) draw(context, picture);
+    if (!this.#shared) return;
+    const cameras = view.shown.flatMap((id) => faces.get(id) ?? []);
+    const { width, height } = gridSize(cameras.length);
+    this.#grid.width = width;
+    this.#grid.height = height;
+    const grid = this.#grid.getContext('2d');
+    if (grid) drawCameras(grid, cameras);
   }
 
   /** Each new reaction starts floating, even while an older one is still on its way. */
@@ -208,15 +220,18 @@ export class VideoFloat {
     this.#lastReaction = current;
   }
 
-  #picture(view: VideoFloatView): Picture {
+  #picture(view: VideoFloatView): { picture: Picture; faces: Map<string, Face> } {
     const ids = new Set(view.people.filter((person) => person.camera).map((person) => person.id));
     for (const id of [...this.#cameras.keys()]) if (!ids.has(id)) this.#release(id);
-    const faces = view.people.map(
-      ({ id, avatar, camera, reaction, ...face }): Face => ({
-        ...face,
-        avatar: avatar ? this.#avatar(avatar) : undefined,
-        camera: camera ? this.#camera(id, camera) : undefined,
-      }),
+    const faces = new Map(
+      view.people.map(({ id, avatar, camera, reaction, ...face }): [string, Face] => [
+        id,
+        {
+          ...face,
+          avatar: avatar ? this.#avatar(avatar) : undefined,
+          camera: camera ? this.#camera(id, camera) : undefined,
+        },
+      ]),
     );
     const recent = this.#message && performance.now() - this.#message.at < MESSAGE_MS;
     const caption = view.notice ? { text: view.notice } : recent ? view.message : undefined;
@@ -230,7 +245,8 @@ export class VideoFloat {
         lane: (index + this.#sent) % 3,
       }))
       .filter(({ progress }) => progress < 1);
-    return { faces, caption, micOff: view.micOff, rising };
+    const picture = { faces: [...faces.values()], caption, micOff: view.micOff, rising };
+    return { picture, faces };
   }
 
   #camera(id: string, stream: MediaStream): HTMLVideoElement {

@@ -344,9 +344,6 @@
   "callNoDevice": {
     "message": "No se encontró micrófono o cámara."
   },
-  "callTooMany": {
-    "message": "Ya hay cuatro cámaras encendidas. Apaga una primero."
-  },
   "callFailed": {
     "message": "No se pudo iniciar la llamada. Inténtalo de nuevo."
   },
@@ -566,8 +563,8 @@
       }
     }
   },
-  "moveChat": {
-    "message": "Mover el chat. Arrástralo o usa las flechas"
+  "cameras": {
+    "message": "Cámaras"
   },
   "noCamera": {
     "message": "Sin cámara"
