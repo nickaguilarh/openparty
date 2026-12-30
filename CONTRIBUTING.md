@@ -12,17 +12,20 @@ npm run test:relays                  # real public relays (needs internet)
 
 ## Layout
 
-| Folder                        | Contents                                     |
-| ----------------------------- | -------------------------------------------- |
-| `packages/protocol`           | Messages, invites and clock. No browser code |
-| `packages/p2p`                | Connections, host rules and calls            |
-| `apps/extension/src/sync`     | Keeps one video in step with the party       |
-| `apps/extension/src/adapters` | One folder per site                          |
-| `apps/extension/src/party`    | The party window                             |
-| `apps/join-page`              | Static page for invite links                 |
+| Folder                          | Contents                                     |
+| ------------------------------- | -------------------------------------------- |
+| `packages/protocol`             | Messages, invites and clock. No browser code |
+| `packages/p2p`                  | Connections, host rules and calls            |
+| `apps/extension/src/sync`       | Keeps one video in step with the party       |
+| `apps/extension/src/adapters`   | One folder per site                          |
+| `apps/extension/src/party`      | The party, in a hidden page                  |
+| `apps/extension/src/background` | Tabs, storage and permissions for the party  |
+| `apps/extension/src/ui`         | What people see, in the video page and popup |
+| `apps/join-page`                | Static page for invite links                 |
 
-The party window owns the connections and the call. A script in the video tab talks to it
-through an extension port. There is no background script.
+The offscreen document owns the connections and the call. The script in the video tab, the chat over
+the video and the popup talk to it through extension ports, described in `src/messages.ts`. The
+background does what that document cannot, described in `src/requests.ts`.
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org), which set the next
 version: see [docs/RELEASING.md](docs/RELEASING.md).

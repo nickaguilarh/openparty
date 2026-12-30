@@ -8,10 +8,66 @@
     <script type="module" src="./main.ts"></script>
   </head>
   <body class="op popup">
-    <h1 class="only-read">OpenParty</h1>
-    <img src="/logo.svg" alt="" height="30" />
-    <p id="site"></p>
-    <button type="button" id="start" disabled class="main" data-i18n="popupStart"></button>
-    <button type="button" id="join" disabled data-i18n="popupJoin"></button>
+    <header>
+      <h1 class="only-read">OpenParty</h1>
+      <img src="/logo.svg" alt="" height="30" />
+      <p id="notice" class="alert" role="alert" hidden></p>
+    </header>
+
+    <!-- No party: src/ui/popup-start.ts -->
+    <main id="start-view" class="steps" hidden>
+      <div id="saved" class="panel" hidden>
+        <h2 data-i18n="savedTitle"></h2>
+        <p id="saved-text"></p>
+        <button type="button" id="resume" class="main" data-i18n="resume"></button>
+        <button type="button" id="forget" class="plain" data-i18n="forget"></button>
+      </div>
+      <form id="setup">
+        <p id="site"></p>
+        <div class="field">
+          <label for="nickname" data-i18n="nickname"></label>
+          <input id="nickname" required maxlength="32" autocomplete="off" />
+        </div>
+        <button type="button" id="start" disabled class="main" data-i18n="popupStart"></button>
+        <p id="site-only" class="hint"></p>
+        <div class="field">
+          <label for="code" data-i18n="inviteCode"></label>
+          <input id="code" spellcheck="false" autocomplete="off" />
+        </div>
+        <button type="submit" id="join" disabled data-i18n="join"></button>
+        <button type="button" id="start-manual" disabled class="plain" aria-describedby="manual-hint" data-i18n="startManual"></button>
+        <p id="manual-hint" class="hint" data-i18n="manualHint"></p>
+        <details>
+          <summary data-i18n="privacyTitle"></summary>
+          <p class="hint" data-i18n="privacyText"></p>
+        </details>
+      </form>
+    </main>
+
+    <!-- During a party: src/ui/popup-party.ts -->
+    <main id="party-view" class="steps" hidden>
+      <div>
+        <h2 id="status" aria-live="polite"></h2>
+        <p id="status-detail"></p>
+      </div>
+      <button type="button" id="open-video" class="main" hidden></button>
+      <button type="button" id="use-tab" class="main" hidden></button>
+      <p id="access-hint" class="hint" hidden></p>
+      <div id="reply" class="field" hidden>
+        <label for="reply-code" data-i18n="replyLabel"></label>
+        <textarea id="reply-code" rows="3" readonly></textarea>
+        <button type="button" id="reply-copy" data-i18n="copyCode"></button>
+      </div>
+      <ul id="people" class="names"></ul>
+      <div class="pair">
+        <button type="button" id="mic" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span data-i18n="microphone"></span></button>
+        <button type="button" id="camera" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="3"/><path d="M15 11l6-4v10l-6-4"/></svg><span data-i18n="camera"></span></button>
+      </div>
+      <button type="button" id="show-tab" data-i18n="goToVideo"></button>
+      <div class="pair">
+        <button type="button" id="invite-copy" data-i18n="copyInvite"></button>
+        <button type="button" id="leave"></button>
+      </div>
+    </main>
   </body>
 </html>

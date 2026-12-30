@@ -1,8 +1,16 @@
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { type BrowserContext, test as base, chromium, expect, type Page } from '@playwright/test';
+import {
+  type BrowserContext,
+  test as base,
+  chromium,
+  expect,
+  type Frame,
+  type Page,
+} from '@playwright/test';
 import { FILES } from './files.ts';
 import { startRelay, startWebServer } from './servers.ts';
 
@@ -12,10 +20,16 @@ const extensionId = (): string => {
   return [...hash].map((digit) => String.fromCharCode(97 + Number.parseInt(digit, 16))).join('');
 };
 
+export interface Options {
+  args?: string[];
+  /** Two of these cannot connect directly. */
+  blocked?: boolean;
+}
+
 /** One person with their own browser profile. */
 export class Person {
+  /** The tab with the video, or any other page before it is opened. */
   video!: Page;
-  party!: Page;
   #control!: Page;
 
   private constructor(
@@ -28,15 +42,16 @@ export class Person {
   static async create(
     name: string,
     settings: { relayUrls: string[]; stunUrl: string } | undefined,
-    args: string[] = [],
+    { args = [], blocked = false }: Options = {},
   ): Promise<Person> {
+    const extension = blocked ? FILES.blocked : FILES.extension;
     const folder = mkdtempSync(join(tmpdir(), 'openparty-'));
     const context = await chromium.launchPersistentContext(folder, {
       channel: 'chromium',
       locale: 'en-US',
       args: [
-        `--disable-extensions-except=${FILES.extension}`,
-        `--load-extension=${FILES.extension}`,
+        `--disable-extensions-except=${extension}`,
+        `--load-extension=${extension}`,
         '--use-fake-device-for-media-stream',
         '--use-fake-ui-for-media-stream',
         '--autoplay-policy=no-user-gesture-required',
@@ -59,39 +74,52 @@ export class Person {
 
   async openVideo(url: string): Promise<void> {
     this.video = await this.context.newPage();
+    this.video.on('console', (message) => {
+      const ours = message.location().url.startsWith('chrome-extension://');
+      if (ours && message.type() === 'error') console.log(`[${this.name}]`, message.text());
+    });
     await this.video.goto(url);
   }
 
-  /** Does what the popup does: remembers the tab and opens the party window. */
-  async openPartyWindow(invite?: string): Promise<void> {
-    const url = invite === undefined ? this.video.url() : undefined;
-    const opened = this.context.waitForEvent('page');
-    await this.#control.evaluate(
-      async ({ url, invite }) => {
-        const [tab] = url ? await chrome.tabs.query({ url }) : [];
-        const party = invite === undefined ? { tabId: tab?.id, tabUrl: url } : { invite };
-        await chrome.storage.session.set({ party });
-        await chrome.windows.create({ url: '/party.html', type: 'popup', width: 420, height: 800 });
-      },
-      { url: url?.replace(/:\d+/, ':*') && url, invite },
-    );
-    this.party = await opened;
-    // The size of the real party window, without its title bar.
-    await this.party.setViewportSize({ width: 400, height: 770 });
-    this.party.on('console', (message) => {
-      if (message.type() === 'error') console.log(`[${this.name}]`, message.text());
-    });
-    this.party.on('pageerror', (error) => console.log(`[${this.name}]`, error));
-    this.party.on('dialog', (dialog) => void dialog.accept().catch(() => {}));
-    await this.party.getByLabel('Nickname').fill(this.name);
+  /** The chat over the video, which is where the party is seen. */
+  get party(): Frame {
+    const frame = this.frame('sidebar.html');
+    if (!frame) throw new Error(`${this.name} has no party on ${this.video.url()}`);
+    return frame;
+  }
+
+  frame(name: string): Frame | undefined {
+    return this.video.frames().find((each) => each.url().includes(name) && !each.isDetached());
+  }
+
+  /** Waits for the chat, for example after its page was loaded again. */
+  async waitForParty(): Promise<void> {
+    await expect
+      .poll(
+        () =>
+          this.frame('sidebar.html')
+            ?.locator('body[data-ready]')
+            .count()
+            .catch(() => 0) ?? 0,
+      )
+      .toBe(1);
   }
 
   async host(manual = false): Promise<void> {
-    await this.openPartyWindow();
-    await this.party
-      .getByRole('button', { name: manual ? 'Start with manual codes' : 'Start party' })
-      .click();
+    const popup = await this.openPopup();
+    await popup.getByLabel('Nickname').fill(this.name);
+    const name = manual ? 'Start with manual codes' : 'Start a party here';
+    await this.pressLast(popup, name);
+    await this.waitForParty();
     await expect(this.party.locator('body')).toHaveAttribute('data-ready', 'true');
+  }
+
+  /** Presses what closes the popup, and goes back to the video. */
+  async pressLast(popup: Page, name: string): Promise<void> {
+    const closed = popup.waitForEvent('close');
+    await popup.getByRole('button', { name }).click();
+    await closed;
+    await this.video.bringToFront();
   }
 
   async invite(): Promise<string> {
@@ -104,17 +132,61 @@ export class Person {
     return (await this.party.locator('body').getAttribute('data-copied')) ?? '';
   }
 
+  /** Pastes the invite in the popup, over any page. */
   async join(invite: string): Promise<void> {
-    await this.openPartyWindow(invite);
-    await this.party.getByRole('button', { name: 'Join', exact: true }).click();
+    if (!this.video || this.video.isClosed()) await this.openLobby();
+    const popup = await this.openPopup();
+    await popup.getByLabel('Nickname').fill(this.name);
+    await popup.getByLabel('Invite link or code').fill(invite);
+    await popup.getByRole('button', { name: 'Join', exact: true }).click();
+    await expect(popup.locator('#party-view')).toBeVisible();
+    await popup.close();
+    await this.video.bringToFront();
+    await this.waitForParty();
   }
 
-  /** Accepts the shared video and waits for its tab. */
+  /** A page without a video. */
+  async openLobby(): Promise<void> {
+    await this.context.route('http://localhost/lobby', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<title>Lobby</title><h1>Hello</h1>' }),
+    );
+    await this.openVideo('http://localhost/lobby');
+  }
+
+  /** Accepts the shared video, which takes the place of the page. */
   async openSharedVideo(): Promise<void> {
-    const opened = this.context.waitForEvent('page');
+    const before = this.video.url();
     await this.party.getByRole('button', { name: /Open video on/ }).click();
-    this.video = await opened;
-    await this.video.waitForLoadState();
+    await this.video.waitForURL((url) => url.href !== before);
+    await this.waitForParty();
+  }
+
+  /** Leaving takes two presses. */
+  async leave(): Promise<void> {
+    await this.party.locator('#leave').click();
+    await this.party.locator('#leave').click();
+    await expect.poll(() => this.frame('sidebar.html') === undefined).toBe(true);
+  }
+
+  /** Runs in one of our own pages, which can reach the browser and the party's hidden page. */
+  inside<T, A>(task: (argument: A) => T | Promise<T>, argument: A): Promise<T> {
+    return this.#control.evaluate(task as never, argument as never) as Promise<T>;
+  }
+
+  /** The volume and muting of each friend, where they are played. */
+  voices(): Promise<[number, boolean][]> {
+    return this.inside(() => {
+      const page = chrome.extension
+        .getViews()
+        .find((view) => view.location.pathname === '/offscreen.html');
+      const players = [...(page?.document.querySelectorAll('audio') ?? [])];
+      return players.map(({ volume, muted }): [number, boolean] => [volume, muted]);
+    }, undefined);
+  }
+
+  /** Stops the party's hidden page, as if it had failed. */
+  async stopHiddenPage(): Promise<void> {
+    await this.inside(() => chrome.offscreen.closeDocument(), undefined);
   }
 
   /** Opens the popup page. Headless browsers have no toolbar, so it is told which tab is active. */
@@ -160,6 +232,34 @@ export class Person {
   }
 }
 
+const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+
+/** Checks one of our pages. The usual builder cannot enter the chat, which the site cannot see. */
+export async function expectAccessible(page: Page | Frame): Promise<void> {
+  await page.evaluate(axe);
+  const found = await page.evaluate(async () => {
+    const { axe } = globalThis as unknown as {
+      axe: {
+        run(options: object): Promise<{ violations: { id: string; nodes: { html: string }[] }[] }>;
+      };
+    };
+    // Inside a site, these are about the page around us.
+    const ofPages = ['landmark-one-main', 'page-has-heading-one', 'region'];
+    const enabled = window === window.top;
+    const rules = Object.fromEntries(ofPages.map((id) => [id, { enabled }]));
+    return (await axe.run({ rules })).violations.map(({ id, nodes }) => [
+      id,
+      nodes.map((n) => n.html),
+    ]);
+  });
+  expect(found).toEqual([]);
+}
+
+/** Saves a picture to look at when SHOTS names a folder. */
+export async function shot(page: Page, name: string): Promise<void> {
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
+}
+
 /** Real distance between two videos, corrected for when each one was read. */
 export async function driftMs(a: Person, b: Person): Promise<number> {
   const [first, second] = await Promise.all([a.state(), b.state()]);
@@ -180,7 +280,7 @@ export async function expectInSync(a: Person, b: Person, paused: boolean, near?:
 interface Fixtures {
   web: Awaited<ReturnType<typeof startWebServer>>;
   relay: Awaited<ReturnType<typeof startRelay>>;
-  person: (name: string, args?: string[]) => Promise<Person>;
+  person: (name: string, options?: Options) => Promise<Person>;
 }
 
 export const test = base.extend<Fixtures>({
@@ -198,9 +298,9 @@ export const test = base.extend<Fixtures>({
   },
   person: async ({ relay }, use) => {
     const people: Person[] = [];
-    await use(async (name, args) => {
+    await use(async (name, options) => {
       const settings = { relayUrls: [relay.url], stunUrl: '' };
-      const person = await Person.create(name, settings, args);
+      const person = await Person.create(name, settings, options);
       people.push(person);
       return person;
     });

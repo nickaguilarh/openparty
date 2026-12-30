@@ -1,22 +1,10 @@
-import AxeBuilder from '@axe-core/playwright';
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.ts';
-
-type Chrome = { chrome: { windows: { getCurrent(): Promise<{ state: string }> } } };
-
-const expectAccessible = async (page: Page) => {
-  const { violations } = await new AxeBuilder({ page }).setLegacyMode().analyze();
-  expect(violations.map(({ id, nodes }) => [id, nodes.map((node) => node.html)])).toEqual([]);
-};
+import { expect, expectAccessible, shot, test } from './fixtures.ts';
 
 test('chat at the side of the video', async ({ web, person }) => {
   const ana = await person('Ana');
   await ana.openVideo(`${web.url}/watch`);
   await ana.host();
-  const frame = () => ana.video.frames().find((each) => each.url().includes('sidebar.html'));
-  await expect.poll(() => Boolean(frame())).toBe(true);
-  const chat = frame();
-  if (!chat) throw new Error('No chat');
+  const chat = ana.party;
 
   // The page can see that something was added, but nothing inside it.
   expect(
@@ -44,10 +32,10 @@ test('chat at the side of the video', async ({ web, person }) => {
   await chat.getByRole('button', { name: 'Open chat' }).click();
   await expect.poll(margin).toBe('320px');
 
-  // The chat can float the party itself, from a copy the party window sends it.
+  // The chat can float the party itself, from a video of a drawing.
   const picture = () =>
     chat.evaluate(
-      () => document.querySelector<HTMLVideoElement>('video[aria-hidden]')?.videoWidth ?? 0,
+      () => document.querySelector<HTMLVideoElement>('[aria-hidden] > video')?.videoWidth ?? 0,
     );
   await expect.poll(picture).toBeGreaterThan(0);
   const floated = () => chat.evaluate(() => Boolean(document.pictureInPictureElement));
@@ -63,7 +51,6 @@ test('chat at the side of the video', async ({ web, person }) => {
   await expect.poll(floated).toBe(false);
   await chat.getByLabel('Write a message').fill('hello');
   await ana.video.keyboard.press('Enter');
-  await expect(ana.party.locator('#chat')).toContainText('hello');
   await expect(chat.locator('#chat')).toContainText('hello');
 
   // A reaction floats over the video, and the film sounds exactly as before.
@@ -73,16 +60,15 @@ test('chat at the side of the video', async ({ web, person }) => {
       return [video?.volume, video?.muted];
     });
   const before = await sound();
-  const rain = () => ana.video.frames().find((each) => each.url().includes('reactions.html'));
+  const rain = () => ana.frame('reactions.html');
   await expect.poll(() => Boolean(rain())).toBe(true);
   await chat.getByRole('button', { name: 'Send 🔥' }).click();
   await expect(rain()?.locator('.rise') ?? chat.locator('none')).toHaveText('🔥You');
-  await ana.party.getByRole('button', { name: 'Reactions', exact: true }).click();
   await ana.party.getByRole('button', { name: 'Send 😂' }).click();
   await expect(rain()?.locator('.rise') ?? chat.locator('none')).toHaveCount(2);
   await expect(ana.party.locator('#people .sticker')).toHaveText('😂');
   expect(await sound()).toEqual(before);
-  if (process.env.SHOTS) await ana.video.screenshot({ path: `${process.env.SHOTS}/film.png` });
+  await shot(ana.video, 'film');
 
   // Full screen shows only what is inside the full-screen element.
   await ana.video.evaluate(() => document.body.requestFullscreen());
@@ -99,113 +85,109 @@ test('chat at the side of the video', async ({ web, person }) => {
 });
 
 test('profile stays on this device and pictures are cleaned', async ({ web, person }) => {
-  const ana = await person('Ana');
+  const [ana, ben] = await Promise.all([person('Ana'), person('Ben')]);
   await ana.openVideo(`${web.url}/watch`);
-  await ana.openPartyWindow();
+  await ana.host();
+  await ben.join(await ana.invite());
+  await ana.party.getByRole('button', { name: 'Settings' }).click();
   const picture = ana.party.locator('#avatar-file');
   await picture.setInputFiles({
     name: 'a.svg',
     mimeType: 'image/svg+xml',
     buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>'),
   });
-  await expect(ana.party.locator('#notice')).toContainText('could not be used');
+  await expect(ana.party.locator('#profile-notice')).toContainText('could not be used');
   await picture.setInputFiles({
     name: 'a.png',
     mimeType: 'image/png',
     buffer: await ana.video.screenshot(),
   });
   await expect(ana.party.locator('#avatar img')).toHaveAttribute('src', /^data:image\/webp/);
+  await ana.party.locator('#nickname').fill('Ana María');
+  await ana.party.locator('#nickname').blur();
   await expectAccessible(ana.party);
-  await ana.party.getByRole('button', { name: 'Start party' }).click();
+  await ana.party.locator('#settings-close').click();
+  // Friends see the change at once.
+  await expect(ben.party.locator('#people')).toContainText('Ana María');
+  await expect(ben.party.locator('#people img')).toBeVisible();
   await expect(ana.party.locator('#people img')).toBeVisible();
   await expectAccessible(ana.party);
-  const stored = await ana.party.evaluate(async () => ({
-    local: await chrome.storage.local.get(),
-    synced: await chrome.storage.sync?.get(),
-  }));
-  expect(stored.local.profile).toMatchObject({ nickname: 'Ana' });
+  const stored = await ana.inside(
+    async () => ({
+      local: await chrome.storage.local.get(),
+      synced: await chrome.storage.sync?.get(),
+    }),
+    undefined,
+  );
+  expect(stored.local.profile).toMatchObject({ nickname: 'Ana María' });
   expect(stored.synced ?? {}).toEqual({});
 });
 
-test('explains invalid and misplaced codes', async ({ person }) => {
-  const ana = await person('Ana');
-  await ana.join('not-a-code');
-  await expect(ana.party.locator('#notice')).toContainText('not valid');
-});
-
-test('window gets out of the way, and the chat still runs the party', async ({ web, person }) => {
-  const ana = await person('Ana');
-  const ben = await person('Ben');
+test('everything happens in the page, without another window', async ({ web, person }) => {
+  const [ana, ben] = await Promise.all([person('Ana'), person('Ben')]);
   await ana.openVideo(`${web.url}/watch`);
+  const windows = () =>
+    ana.inside(async () => (await chrome.windows.getAll()).map(({ id }) => id), undefined);
+  const before = await windows();
   await ana.host();
-  const find = (name: string) => ana.video.frames().find((each) => each.url().includes(name));
-  await expect.poll(() => Boolean(find('sidebar.html') && find('reactions.html'))).toBe(true);
-  const chat = find('sidebar.html');
-  if (!chat) throw new Error('No chat');
-  const state = () =>
-    ana.party.evaluate(
-      async () => (await (globalThis as unknown as Chrome).chrome.windows.getCurrent()).state,
-    );
-  // Alone, the window stays: the invite is still to be sent.
-  await ana.video.waitForTimeout(4000);
-  expect(await state()).toBe('normal');
   await ben.join(await ana.invite());
-  await expect.poll(state).toBe('minimized');
+  const chat = ana.party;
 
-  // Signal bars for the friend, on their face in both places; pressing them shows the delay.
+  // Signal bars for the friend, on their face; pressing them shows the delay.
   await expect(chat.locator('#people .bars')).toHaveCount(1);
-  const signal = ana.party.getByRole('button', { name: /^Signal with Ben/ });
+  const signal = chat.getByRole('button', { name: /^Signal with Ben/ });
   await signal.click();
-  await expect(ana.party.locator('.link-detail')).toContainText(/Latency\d+ ms/);
+  await expect(chat.locator('.link-detail')).toContainText(/Latency\d+ ms/);
   await signal.click();
   await chat.locator('#camera').click();
   await expect(chat.locator('#camera')).toHaveAttribute('aria-pressed', 'true');
   await expect(chat.locator('#mic')).toHaveAttribute('aria-pressed', 'true');
   await chat.locator('#mic').click();
   await expect(chat.locator('#mic')).toHaveAttribute('aria-pressed', 'false');
-  // Our camera shows in the chat itself, and takes the place of our figure.
+  // Our camera shows in the chat itself.
   await expect
-    .poll(() => chat.locator('#cameras').evaluate((video: HTMLVideoElement) => video.videoWidth))
-    .toBe(640);
-  await expect(chat.locator('#cameras')).toBeVisible();
-  await expect(chat.locator('#people > span')).toHaveCount(1);
-  const audit = await new AxeBuilder({ page: ana.video })
-    .disableRules(['html-has-lang', 'landmark-one-main', 'page-has-heading-one', 'region'])
-    .analyze();
-  expect(audit.violations.map(({ id, nodes }) => [id, nodes.map((node) => node.html)])).toEqual([]);
-  if (process.env.SHOTS) await ana.video.screenshot({ path: `${process.env.SHOTS}/sidebar.png` });
+    .poll(() =>
+      chat.locator('#people .cam video').evaluate((video: HTMLVideoElement) => video.videoWidth),
+    )
+    .toBeGreaterThan(0);
+  await expectAccessible(chat);
+  await shot(ana.video, 'sidebar');
 
-  await chat.locator('#window').click();
-  await expect.poll(state).toBe('normal');
-
-  // The settings always hold the connection details, folded until asked for.
-  await ana.party.getByRole('button', { name: 'Settings' }).click();
-  const report = ana.party.locator('#connection-log');
+  // The settings open over the page, and the chat stays where it was.
+  const size = await ana.video.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+  const place = async () => (await chat.frameElement()).boundingBox();
+  await chat.getByRole('button', { name: 'Settings' }).click();
+  await expect.poll(place).toEqual({ x: 0, y: 0, ...size });
+  const center = await chat.locator('#settings').boundingBox();
+  expect((center?.x ?? 0) + (center?.width ?? 0) / 2).toBeCloseTo(size.width / 2, -1);
+  expect((await chat.locator('#panel').boundingBox())?.x).toBe(size.width - 320);
+  // They always hold the connection details, folded until asked for.
+  const report = chat.locator('#connection-log');
   await expect(report).toBeHidden();
-  await ana.party.locator('#connection summary').click();
+  await chat.locator('#connection summary').click();
   await expect(report).toContainText(/ICE: .*relay ws:.*friend 1: \d+ ms, \d+ % loss, direct/s);
-  await expectAccessible(ana.party);
-  await ana.party.locator('#settings-close').click();
-  await ana.video.waitForTimeout(4000);
-  expect(await state()).toBe('normal');
+  await expectAccessible(chat);
+  await shot(ana.video, 'settings-open');
+  await chat.locator('#settings-close').click();
+  await expect.poll(async () => (await place())?.width).toBe(320);
 
+  // Folded away, it still says that the camera is on.
   await chat.getByRole('button', { name: 'Close chat' }).click();
+  await expect(chat.locator('#live')).toBeVisible();
   await ana.video.evaluate(() => document.querySelector('video')?.requestFullscreen());
   await ana.video.waitForTimeout(1200);
-  await ana.party.getByRole('button', { name: 'Reactions', exact: true }).click();
-  await ana.party.getByRole('button', { name: 'Send 😂' }).click();
+  await ben.party.getByRole('button', { name: 'Send 😂' }).click();
   await ana.video.waitForTimeout(900);
-  const rain = find('reactions.html');
+  const rain = ana.frame('reactions.html');
   if (!rain) throw new Error('No reactions');
   // A full-screen video can only be drawn over, not clicked over.
   await expect(rain.locator('.rise')).toHaveCount(1);
   await expect(chat.locator('#bubble')).toBeHidden();
   await ana.video.evaluate(() => document.exitFullscreen());
   await ana.video.waitForTimeout(1200);
+  expect(await windows()).toEqual(before);
   await chat.getByRole('button', { name: 'Open chat' }).click();
-  await chat.locator('#leave').click();
-  await chat.locator('#leave').click();
-  await expect
-    .poll(() => ana.party.isClosed() || ana.party.locator('#ended').isVisible())
-    .toBe(true);
+  await ana.leave();
+  await expect(ben.party.locator('#people li:not(.empty)')).toHaveCount(1);
+  expect(await windows()).toEqual(before);
 });

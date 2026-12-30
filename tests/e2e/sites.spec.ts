@@ -121,7 +121,10 @@ async function openImitation(person: Person, url: string) {
 
 for (const site of sites) {
   test(`imitated ${site.name}`, async ({ person }) => {
-    const [ana, ben] = await Promise.all([person('Ana', OFFLINE), person('Ben', OFFLINE)]);
+    const [ana, ben] = await Promise.all([
+      person('Ana', { args: OFFLINE }),
+      person('Ben', { args: OFFLINE }),
+    ]);
     const { origin } = new URL(site.url);
     await Promise.all([ana, ben].map(({ context }) => imitate(context, origin, site.html)));
     // Lets the test reach a video inside a closed shadow root.
@@ -200,7 +203,10 @@ for (const site of sites) {
 test('imitated Crunchyroll, whose player is in a frame from another address', async ({
   person,
 }) => {
-  const [ana, ben] = await Promise.all([person('Ana', OFFLINE), person('Ben', OFFLINE)]);
+  const [ana, ben] = await Promise.all([
+    person('Ana', { args: OFFLINE }),
+    person('Ben', { args: OFFLINE }),
+  ]);
   for (const { context } of [ana, ben]) {
     await imitate(
       context,
@@ -224,7 +230,10 @@ test('imitated Crunchyroll, whose player is in a frame from another address', as
 });
 
 test('moves guests to the next episode', async ({ person }) => {
-  const [ana, ben] = await Promise.all([person('Ana', OFFLINE), person('Ben', OFFLINE)]);
+  const [ana, ben] = await Promise.all([
+    person('Ana', { args: OFFLINE }),
+    person('Ben', { args: OFFLINE }),
+  ]);
   for (const { context } of [ana, ben]) {
     await imitate(context, 'https://www.youtube.com', sites[0].html);
   }

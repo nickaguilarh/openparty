@@ -6,7 +6,7 @@ test('someone who joins late starts at the right place', async ({ web, person })
   await ana.host();
   await ana.control(500);
   await ana.control('play');
-  await ana.party.waitForTimeout(2000);
+  await ana.video.waitForTimeout(2000);
   await ben.join(await ana.invite());
   await ben.openSharedVideo();
   await expectInSync(ana, ben, false, 500);
@@ -32,6 +32,39 @@ test('a guest takes over when the host disappears', async ({ web, person }) => {
   await expectInSync(ben, cat, false, 200);
 });
 
+test('the first one back hosts when everyone had left', async ({ web, person }) => {
+  test.setTimeout(120_000);
+  const [ana, ben] = await Promise.all([person('Ana'), person('Ben')]);
+  await ana.openVideo(`${web.url}/watch`);
+  await ana.host();
+  const invite = await ana.invite();
+  await ben.join(invite);
+  await expect(ana.party.locator('#people li:not(.empty)')).toHaveCount(2);
+  await ana.leave();
+  await ben.leave();
+
+  await ben.join(invite);
+  await expect(ben.party.locator('body')).toHaveAttribute('data-host', 'true', { timeout: 30_000 });
+  await expect(ben.party.locator('#status')).toHaveText('Choose something to watch');
+  expect(await ben.invite()).toBe(invite);
+
+  // The popup shares the tab where it is opened, and the party moves there.
+  const lobby = ben.video;
+  await ben.openVideo(`${web.url}/watch`);
+  await ben.pressLast(await ben.openPopup(), 'Share the video on localhost');
+  await ben.waitForParty();
+  await expect.poll(() => lobby.frames().length).toBe(1);
+  await ben.control(300);
+
+  await ana.join(invite);
+  await expect(ana.party.locator('#people li:not(.empty)')).toHaveCount(2);
+  await expect(ana.party.locator('body')).toHaveAttribute('data-host', 'false');
+  // Ana kept her tab, which already shows the party's video.
+  await expectInSync(ana, ben, true, 300);
+  await ana.control('play');
+  await expectInSync(ana, ben, false, 300);
+});
+
 test('host-only control and removing someone', async ({ web, person }) => {
   const [ana, ben, cat] = await Promise.all([person('Ana'), person('Ben'), person('Cat')]);
   await ana.openVideo(`${web.url}/watch`);
@@ -43,7 +76,7 @@ test('host-only control and removing someone', async ({ web, person }) => {
 
   await ana.party.getByRole('button', { name: 'Settings' }).click();
   await ana.party.getByLabel(/Only the host/).check();
-  await ana.party.keyboard.press('Escape');
+  await ana.video.keyboard.press('Escape');
   await ana.control('play');
   await expectInSync(ana, ben, false);
   await ben.control('pause');
@@ -51,6 +84,7 @@ test('host-only control and removing someone', async ({ web, person }) => {
 
   await ana.party.getByRole('button', { name: /^Ben,/ }).click();
   await ana.party.getByRole('button', { name: 'Remove Ben' }).click();
+  await ana.party.getByRole('button', { name: 'Remove Ben from the party?' }).click();
   await expect(ben.party.locator('#ended')).toContainText('removed you');
   // Everyone else moves to a new private room, and the old invite stops working.
   await expect(ana.party.locator('#people li:not(.empty)')).toHaveCount(2);

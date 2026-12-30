@@ -1,5 +1,5 @@
 import { browser } from 'wxt/browser';
-import { SIDEBAR_FLOATING, SIDEBAR_TOGGLE } from '../messages.ts';
+import { SIDEBAR_CLOSE, SIDEBAR_COVER, SIDEBAR_FLOATING, SIDEBAR_TOGGLE } from '../messages.ts';
 
 const WIDTH = 320;
 /** On narrower pages the chat covers the film: shrinking it would leave too little. */
@@ -7,6 +7,8 @@ const NARROWEST_PAGE = 800;
 const OPEN = `top:0;right:0;width:${WIDTH}px;height:100%;`;
 /** Folded away, only a tab on the edge is left. */
 const CLOSED = 'top:50%;right:0;width:44px;height:68px;transform:translateY(-50%);';
+/** For a dialog in the center of the page. The chat stays at its side, drawn by the frame. */
+const COVER = 'inset:0;width:100%;height:100%;';
 const FRAME =
   'position:fixed;border:0;margin:0;padding:0;z-index:2147483647;color-scheme:normal;' +
   'background:transparent;';
@@ -138,6 +140,7 @@ export class OnPageChat {
   readonly #rain = document.createElement('iframe');
   readonly #room = new Room();
   #open = false;
+  #covering = false;
   #visible = false;
   /** A video from the chat frame is floating in Picture in Picture. */
   #floating = false;
@@ -149,9 +152,11 @@ export class OnPageChat {
     const data = event.data as Record<string, unknown> | null;
     const floating = data?.[SIDEBAR_FLOATING];
     if (typeof floating === 'boolean') this.#floating = floating;
+    if (data?.[SIDEBAR_CLOSE] === true) return this.remove();
+    const covering = data?.[SIDEBAR_COVER];
+    if (typeof covering === 'boolean') this.#covering = covering;
     const open = data?.[SIDEBAR_TOGGLE];
-    if (typeof open !== 'boolean') return;
-    this.#open = open;
+    if (typeof open === 'boolean') this.#open = open;
     this.#place();
     this.#fit();
     this.#placeRain();
@@ -163,21 +168,17 @@ export class OnPageChat {
     this.#rain.tabIndex = -1;
     this.#rain.setAttribute('aria-hidden', 'true');
     // Any origin: in Chrome the frame's address changes, so it does not match where it lands.
-    this.#frame.allow = 'picture-in-picture *';
+    this.#frame.allow =
+      'camera *; microphone *; autoplay *; picture-in-picture *; clipboard-write *';
     // The chat comes after the reactions, so it stays above them.
     this.#host.attachShadow({ mode: 'closed' }).append(this.#rain, this.#frame);
     this.#place();
     window.addEventListener('message', this.#onMessage);
   }
 
-  setVisible(visible: boolean): void {
-    this.#visible = visible;
-    if (visible) this.keepVisible();
-    else {
-      this.#raise(null);
-      this.#host.remove();
-      this.#fit();
-    }
+  show(): void {
+    this.#visible = true;
+    this.keepVisible();
   }
 
   /** In full screen, only what is inside the full-screen element or above it can be seen. */
@@ -244,7 +245,8 @@ export class OnPageChat {
   }
 
   #place(): void {
-    this.#frame.style.cssText = FRAME + (this.#open ? OPEN : CLOSED);
+    const place = this.#covering ? COVER : this.#open ? OPEN : CLOSED;
+    this.#frame.style.cssText = FRAME + place;
   }
 
   /** Down the right side of the film, or beside the chat or its tab when they are in the way. */
@@ -252,6 +254,7 @@ export class OnPageChat {
     const video = videoArea();
     const chat = this.#frame.getBoundingClientRect();
     let right = video.right;
+    if (this.#covering) return;
     if (chat.left < right && chat.right > right - RAIN_WIDTH) {
       right = Math.max(video.left + RAIN_WIDTH, chat.left);
     }

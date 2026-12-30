@@ -32,6 +32,7 @@ watch.
 | `activeTab` | Reads the address of the tab where the person clicks the icon, to start a party there. |
 | `scripting` | Adds the playback control and the chat to that tab. |
 | `storage` | Keeps the nickname, picture and settings on the device. |
+| `offscreen` | Holds the connection and the call in a hidden page, so they survive reloading the video. |
 | Host access (optional) | Requested for one site at a time, when the person starts or joins a party there. |
 
 **Remote code:** none. All scripts are in the package.

@@ -7,7 +7,11 @@ export default defineConfig({
     description: '__MSG_extDescription__',
     default_locale: 'en',
     icons: { 16: 'icon/16.png', 32: 'icon/32.png', 48: 'icon/48.png', 128: 'icon/128.png' },
-    permissions: ['activeTab', 'scripting', 'storage'],
+    // `offscreen` is the hidden page that holds the party while the video tab changes pages.
+    permissions: ['activeTab', 'scripting', 'storage', 'offscreen'],
+    ...(browser === 'safari'
+      ? { browser_specific_settings: { safari: { strict_min_version: '27.3' } } }
+      : { minimum_chrome_version: '116' }),
     // Never requested whole: the code asks for one site at a time, after a click.
     optional_host_permissions: ['*://*/*'],
     web_accessible_resources: [

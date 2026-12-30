@@ -8,9 +8,6 @@
   "popupStart": {
     "message": "Iniciar una fiesta aquí"
   },
-  "popupJoin": {
-    "message": "Unirme a una fiesta"
-  },
   "popupInvite": {
     "message": "Tus amigos te guardaron un lugar."
   },
@@ -77,9 +74,6 @@
   "profileHint": {
     "message": "Se guarda solo en este dispositivo. Lo ven las personas de tu fiesta."
   },
-  "joinTitle": {
-    "message": "Te guardaron un lugar"
-  },
   "inviteCode": {
     "message": "Enlace o código de invitación"
   },
@@ -88,9 +82,6 @@
   },
   "privacyText": {
     "message": "Los navegadores se conectan directamente, así que las personas de la fiesta pueden ver tu dirección IP. También los relays públicos y el servidor STUN que ayudan a conectar. No pueden ver tu chat, tus videos ni tus llamadas."
-  },
-  "startRelay": {
-    "message": "Iniciar fiesta"
   },
   "startManual": {
     "message": "Iniciar con códigos manuales"
@@ -128,9 +119,6 @@
   },
   "confirmLeave": {
     "message": "¿Salir?"
-  },
-  "openWindow": {
-    "message": "Abrir la ventana de la party"
   },
   "signalGood": {
     "message": "Buena"
@@ -336,7 +324,7 @@
     "message": "Dispositivos"
   },
   "pushToTalk": {
-    "message": "Mantener Espacio en esta ventana para hablar"
+    "message": "Mantén Espacio en el chat para hablar"
   },
   "callPermission": {
     "message": "El navegador bloqueó el micrófono o la cámara. Permítelo e inténtalo de nuevo."
@@ -352,9 +340,6 @@
   },
   "hostOnly": {
     "message": "Solo el anfitrión puede reproducir, pausar y adelantar"
-  },
-  "showSidebar": {
-    "message": "Mostrar el chat sobre el video"
   },
   "lowerVolume": {
     "message": "Bajar la película mientras alguien habla"
@@ -442,9 +427,6 @@
   "endedLeft": {
     "message": "Saliste de la fiesta."
   },
-  "popupJoinInvite": {
-    "message": "Unirme a la fiesta"
-  },
   "popupSite": {
     "message": "Mira $ARG1$ con tus amigos.",
     "placeholders": {
@@ -459,18 +441,6 @@
   "yourSeat": {
     "message": "Tu lugar en la fila"
   },
-  "setupTitle": {
-    "message": "Elige tu lugar"
-  },
-  "setupText": {
-    "message": "Así te verán tus amigos."
-  },
-  "joinText": {
-    "message": "Pega la invitación que recibiste."
-  },
-  "joinReady": {
-    "message": "Revisa tu apodo y entra."
-  },
   "replyLabel": {
     "message": "Tu código. Funciona una sola vez"
   },
@@ -480,17 +450,11 @@
   "inviteCopied": {
     "message": "Invitación copiada"
   },
-  "backToWindow": {
-    "message": "Volver a la ventana de la fiesta"
-  },
   "party": {
     "message": "Fiesta"
   },
   "close": {
     "message": "Cerrar"
-  },
-  "closeWindow": {
-    "message": "Cerrar ventana"
   },
   "retry": {
     "message": "Intentar de nuevo"
@@ -541,17 +505,6 @@
   "chatEmpty": {
     "message": "Aquí aparecerá la conversación."
   },
-  "peopleState": {
-    "message": "$ARG1$: $ARG2$",
-    "placeholders": {
-      "arg1": {
-        "content": "$1"
-      },
-      "arg2": {
-        "content": "$2"
-      }
-    }
-  },
   "reactions": {
     "message": "Reacciones"
   },
@@ -562,9 +515,6 @@
         "content": "$1"
       }
     }
-  },
-  "cameras": {
-    "message": "Cámaras"
   },
   "noCamera": {
     "message": "Sin cámara"
@@ -604,5 +554,63 @@
   },
   "howToFix": {
     "message": "Cómo arreglarlo"
+  },
+  "accessFromPopup": {
+    "message": "Para abrir $ARG1$, presiona el botón de OpenParty en la barra del navegador y permite ese sitio.",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "allowInTab": {
+    "message": "Permitirlos en una pestaña"
+  },
+  "allowTitle": {
+    "message": "Activa tu micrófono y tu cámara"
+  },
+  "allowText": {
+    "message": "El navegador pregunta una vez por OpenParty. Nada se enciende hasta que presiones los botones en tu fiesta."
+  },
+  "allowButton": {
+    "message": "Permitir micrófono y cámara"
+  },
+  "allowDone": {
+    "message": "Listo. Puedes cerrar esta pestaña."
+  },
+  "savedTitle": {
+    "message": "Tu fiesta sigue abierta"
+  },
+  "resume": {
+    "message": "Volver a la fiesta"
+  },
+  "forget": {
+    "message": "Olvidar esta fiesta"
+  },
+  "goToVideo": {
+    "message": "Ir al video"
+  },
+  "callNoPage": {
+    "message": "Abre primero el video. La cámara y el micrófono funcionan junto a él."
+  },
+  "endedAway": {
+    "message": "Cerraste el video. Puedes volver desde el botón de OpenParty."
+  },
+  "startFailed": {
+    "message": "No funcionó. Inténtalo de nuevo."
+  },
+  "shareVideo": {
+    "message": "Compartir el video de $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusNoTab": {
+    "message": "Elige qué ver"
+  },
+  "statusNoTabText": {
+    "message": "Ve a la pestaña con tu video y presiona el botón de OpenParty en la barra del navegador."
   }
 }

@@ -5,7 +5,10 @@ import { bars, levelText, linkDetail, noCameraIcon, relayDetail } from './link.t
 import { faceElement } from './people.ts';
 
 export interface Seat {
-  person: PersonView;
+  person: Pick<
+    PersonView,
+    'id' | 'name' | 'color' | 'avatar' | 'self' | 'host' | 'presence' | 'link' | 'relayed'
+  >;
   /** Written under the name, because a picture alone must never carry the state. */
   state: string;
   camera?: MediaStream | undefined;
@@ -118,7 +121,7 @@ class Figure {
   }
 
   /** Signal bars in the corner, or why there is no camera; pressing shows more. */
-  #updateLink({ name, link, relayed = false }: PersonView): void {
+  #updateLink({ name, link, relayed = false }: Seat['person']): void {
     const key = link || relayed ? JSON.stringify([name, link, relayed]) : '';
     if (key === this.#linkKey) return;
     this.#linkKey = key;
@@ -171,7 +174,7 @@ class Figure {
     if (!row) return;
     const box = detail.getBoundingClientRect();
     const shift = Math.max(row.left - box.left, 0) || Math.min(row.right - box.right, 0);
-    detail.style.translate = `${shift}px`;
+    if (shift) detail.style.translate = `calc(var(--from, 0px) + ${shift}px)`;
   }
 
   destroy(): void {
