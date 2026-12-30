@@ -115,6 +115,8 @@ export class Party extends Emitter<PartyEvents> {
   #hostTimer: ReturnType<typeof setTimeout> | undefined;
   #missingTimer: ReturnType<typeof setTimeout> | undefined;
   #hostSaidBye = false;
+  /** Someone who took over before we saw our host leave. */
+  #early: { from: PeerId; roster: Extract<Message, { type: 'roster' }> } | undefined;
   /** True after a host loses everyone, until shortly after people are back. */
   #cutOff = false;
   #cutOffTimer: ReturnType<typeof setTimeout> | undefined;
@@ -402,6 +404,10 @@ export class Party extends Emitter<PartyEvents> {
   #checkHost(): void {
     const host = this.hostId;
     if (!host || this.#isConnected(host)) return;
+    const early = this.#early;
+    this.#early = undefined;
+    if (early && this.#isConnected(early.from)) this.#onRival(early.from, early.roster);
+    if (this.hostId !== host) return;
     clearTimeout(this.#hostTimer);
     const alone = this.#transport.peers.length === 0;
     if (alone && !this.#hostSaidBye) {
@@ -629,7 +635,11 @@ export class Party extends Emitter<PartyEvents> {
       // The real host was here all along, or is back.
       this.video = undefined;
     } else {
-      if (this.#isConnected(current)) return;
+      if (this.#isConnected(current)) {
+        // They may have noticed before us that the host is gone. They will not say it again.
+        this.#early = { from, roster };
+        return;
+      }
       // Only the member who is next in line may take over, or a real host after a restarted one.
       const real = this.#isRestart(current, this.#term) && !this.#isRestart(from, roster.term);
       const next = this.#members.find((id) => id !== current && this.#isConnected(id));
