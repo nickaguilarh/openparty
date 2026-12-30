@@ -53,9 +53,31 @@ const sites = [
     name: 'Disney+',
     url: 'https://www.disneyplus.com/play/2f2fbcf5-0b1f-4d3f-8c0c-6a1a0e1fd111',
     shared: 'https://www.disneyplus.com/play/2f2fbcf5-0b1f-4d3f-8c0c-6a1a0e1fd111',
-    html: `<div id="player"></div><script>
-      document.querySelector('#player').attachShadow({ mode: 'closed' }).innerHTML = '${player}';
+    // Like the real player: an ad badge that is always there and empty between ads, a time bar
+    // whose clock differs from the video's, and a larger hidden video.
+    html: `${player}
+    <video src="/video.webm" muted style="visibility:hidden;width:1200px;height:700px"></video>
+    <disney-web-player-ui>
+      <ad-badge-overlay style="display:block;width:900px;height:100px"></ad-badge-overlay>
+      <progress-bar></progress-bar>
+    </disney-web-player-ui>
+    <script>
+      const film = document.querySelector('video');
+      document.querySelector('ad-badge-overlay').attachShadow({ mode: 'open' });
+      const root = document.querySelector('progress-bar').attachShadow({ mode: 'open' });
+      root.innerHTML = '<div data-qa="progress-bar.seekableRange" role="slider"></div>';
+      setInterval(() => {
+        const bar = root.firstElementChild;
+        if (!Number.isFinite(film.duration)) return;
+        bar.setAttribute('aria-valuemax', Math.floor(film.duration) + 100);
+        bar.setAttribute('aria-valuenow', Math.floor(film.currentTime) + 100);
+      }, 200);
     </script>`,
+    ad: `(() => {
+      const root = document.querySelector('ad-badge-overlay').shadowRoot;
+      if (root.firstElementChild) return root.firstElementChild.remove();
+      root.innerHTML = '<div class="ad-badge-overlay--container">Ad 0:15</div>';
+    })()`,
   },
   {
     name: 'Prime Video',
