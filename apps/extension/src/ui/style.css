@@ -754,24 +754,50 @@ body.sidebar {
   padding: 16px;
 }
 
-/* Chat over the video */
+/* Chat at the side of the film */
 .op.over {
   display: flex;
   flex-direction: column;
-  border-radius: 20px;
   background: var(--noche);
 }
 .op.over header {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 6px 6px 16px;
+  gap: 2px;
+  padding: 8px 8px 8px 14px;
+  border-bottom: 2px solid var(--sala);
 }
 .op.over header h2 {
   flex: 1;
+  font-size: 17px;
+}
+.op.over header button {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  background: none;
+}
+.op.over header button:hover {
+  background: var(--sala);
+}
+.op.over header button[aria-pressed="true"] {
+  background: var(--pantalla);
+}
+.op.over #status {
+  padding: 6px 14px;
+  color: var(--suave);
+  font-size: 13px;
+}
+.op.over #cameras {
+  display: block;
+  flex: none;
+  width: 100%;
+  max-height: 55vh;
+  padding: 0 4px;
 }
 .op.over .mini {
   display: flex;
+  flex: none;
   gap: 6px;
   align-items: end;
   height: 44px;
@@ -791,25 +817,27 @@ body.sidebar {
   height: 16px;
   line-height: 18px;
 }
+.op.over .chat {
+  border-radius: 0;
+}
+/* Folded away: a tab on the edge brings the chat back. */
 .op.bubble {
   position: relative;
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
+  width: 36px;
+  height: 60px;
+  border-radius: 14px 0 0 14px;
   background: var(--noche);
 }
 .op.bubble button {
   width: 100%;
   height: 100%;
   padding: 0;
-  border-radius: 50%;
+  border-radius: inherit;
 }
 .op.bubble span {
   position: absolute;
-  top: -4px;
-  right: -4px;
+  top: -6px;
+  left: -8px;
   min-width: 22px;
   padding: 0 6px;
   border-radius: 11px;
@@ -1123,7 +1151,7 @@ body.sidebar {
   height: 100vh;
 }
 .sidebar .bubble {
-  margin: 8px 0 0;
+  margin: 4px 0 0 8px;
 }
 .op.over .mini img {
   width: 22px;
@@ -1286,63 +1314,35 @@ body.rain {
   }
 }
 
-/* The chat over the video can be dragged by its header or its bubble. */
-.op.over header[data-drag] {
-  padding-left: 6px;
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-}
-.op.over header #move {
-  width: 36px;
-  padding: 0;
-  cursor: grab;
-}
-.op.over #move svg {
-  stroke-width: 3;
-}
-.op.bubble button {
-  touch-action: none;
-}
-
-/* The panel grows out of the middle of the bubble it came from. */
 .op.over:not([hidden]) {
-  transform-origin: right center;
-  animation: grow 240ms ease-out;
+  animation: slide 200ms ease-out;
 }
-@keyframes grow {
+@keyframes slide {
   from {
-    opacity: 0;
-    transform: scale(0.2, 0.12);
+    transform: translateX(100%);
   }
 }
-.op.over header #float {
-  width: 44px;
-  padding: 0;
-}
 
-/* The call and the way out, for when the party window is minimized. */
+/* The call, for when the party window is minimized. */
 .op.over .controls {
   display: flex;
   gap: 8px;
-  padding: 6px;
-  border-bottom: 2px solid var(--sala);
+  padding: 8px 10px 10px;
+  border-top: 2px solid var(--sala);
 }
 .op.over .controls button {
-  min-width: 44px;
-  height: 44px;
+  flex: 1;
+  min-height: 44px;
   padding: 0;
-}
-.op.over #window {
-  margin-left: auto;
 }
 .op.over #leave span:empty {
   display: none;
 }
-.op.over #leave.asking {
-  padding: 0 12px;
+.op.over header #leave.asking {
+  padding: 0 10px;
   background: var(--linterna);
   color: var(--noche);
+  font-size: 13px;
 }
 
 @media (prefers-reduced-motion: reduce) {

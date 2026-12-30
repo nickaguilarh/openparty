@@ -74,6 +74,22 @@ test('the row invites, shows people and opens their options', async ({ web, pers
   await ana.party.keyboard.press('Escape');
   await expect(ana.party.locator('#person')).toBeHidden();
   await expect(ana.party.getByRole('button', { name: /^Ben,/ })).toBeFocused();
+
+  // Ben comes back as someone new, with the volume Ana chose but not muted.
+  await ben.party.locator('#call-leave').click();
+  await ben.close();
+  await expect(ana.party.locator('#people li:not(.empty)')).toHaveCount(1);
+  const again = await person('Ben');
+  await again.join(invite);
+  await again.party.locator('#call-join').click();
+  await expect
+    .poll(() =>
+      ana.party.evaluate(() => {
+        const audio = document.querySelector('audio');
+        return [audio?.volume, audio?.muted];
+      }),
+    )
+    .toEqual([0.3, false]);
 });
 
 test('Picture in Picture shows friends, messages and controls', async ({ web, person }) => {

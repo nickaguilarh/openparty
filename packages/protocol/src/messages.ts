@@ -2,7 +2,6 @@ import { z } from 'zod';
 
 export const PROTOCOL_VERSION = 1;
 export const MAX_PEERS = 8;
-export const MAX_CAMERAS = 4;
 export const MAX_MESSAGE_BYTES = 16 * 1024;
 export const MAX_PROFILE_BYTES = 48 * 1024;
 export const MAX_AVATAR_BYTES = 32 * 1024;

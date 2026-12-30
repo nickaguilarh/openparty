@@ -64,6 +64,8 @@ export const fromSidebarSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('reaction'), emoji: reactionSchema }),
   /** Starts or stops the copy of the picture that the chat can float. */
   z.object({ type: z.literal('mirror'), on: z.boolean() }),
+  /** Whether that copy floats now. Until then it only has to be ready for the click. */
+  z.object({ type: z.literal('floating'), on: z.boolean() }),
   z.object({ type: z.literal('signal'), signal: signalSchema }),
   /** Brings the party window forward, for what only it can do. */
   z.object({ type: z.literal('show') }),
@@ -94,6 +96,8 @@ export interface PersonView {
   link?: LinkView;
   /** Reached only through the relays, so without camera or voice. */
   relayed?: boolean;
+  /** Their face is in the picture of the cameras, so the chat does not draw them again. */
+  camera?: boolean;
 }
 export interface LinkView {
   level: LinkLevel;
@@ -121,7 +125,5 @@ export interface ToReactions {
 
 /** Chat panel size, sent by our own iframe to the script that placed it. */
 export const SIDEBAR_TOGGLE = 'openparty:sidebar-open';
-/** How far the chat was dragged, sent the same way. */
-export const SIDEBAR_MOVE = 'openparty:sidebar-move';
 /** Whether the chat has a video floating in Picture in Picture, sent the same way. */
 export const SIDEBAR_FLOATING = 'openparty:sidebar-floating';

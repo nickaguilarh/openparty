@@ -19,6 +19,8 @@ export interface FloatingView {
   notice: string | undefined;
   message: ChatEntry | undefined;
   call: { inCall: boolean; mic: boolean; camera: boolean };
+  /** Whose cameras are on screen, in the order of their places. */
+  shown: readonly string[];
 }
 interface FloatingActions {
   onMic: () => void;
@@ -38,7 +40,7 @@ const label = (button: HTMLElement, text: string) => {
 };
 
 /** The same party, described for the view that is drawn as a video. */
-const asVideo = ({ seats, notice, message, call }: FloatingView): VideoFloatView => {
+const asVideo = ({ seats, notice, message, call, shown }: FloatingView): VideoFloatView => {
   const author = seats.find(({ person }) => person.id === message?.from)?.person;
   return {
     people: seats.map(({ person, state, camera, speaking, reaction }) => ({
@@ -52,6 +54,7 @@ const asVideo = ({ seats, notice, message, call }: FloatingView): VideoFloatView
       speaking,
       camera,
     })),
+    shown,
     notice,
     message: message && {
       key: `${message.from}/${message.id}`,
@@ -96,14 +99,18 @@ export class Floating {
     }
   }
 
-  /** The party drawn as a video, for the chat over the film to float. */
-  share(): MediaStream {
+  /** The pictures for the chat over the film: the one it can float, and its cameras. */
+  share(): MediaStream[] {
     if (!this.#video) throw new Error('no-picture');
     return this.#video.share();
   }
 
   unshare(): void {
     this.#video?.unshare();
+  }
+
+  setLentFloating(on: boolean): void {
+    this.#video?.setLentFloating(on);
   }
 
   /** Must be called from a click. */

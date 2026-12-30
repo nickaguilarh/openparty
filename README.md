@@ -43,7 +43,9 @@ paste yours, and you paste their reply. Each code works once.
 
 ## Limits
 
-- Up to 8 people, and 4 cameras at once.
+- Up to 8 people. Four cameras are on screen at once; with more, whoever speaks takes a place.
+- The chat sits at the right of the video and the page gets narrower to make room. On sites
+  where it cannot, the chat covers part of the picture: fold it away with its arrow.
 - Reactions float over the video without any sound. They cannot be seen when a site puts only
   the video itself in full screen.
 - Some networks block direct connections. Playback and chat then go through the public relays,
@@ -54,6 +56,7 @@ paste yours, and you paste their reply. Each code works once.
   your friends and the latest message in its video window, and the buttons stay in the party
   window. Elsewhere the button does not appear.
 - Video calls send your camera to each person separately, which uses a lot of upload bandwidth.
+  With up to three people in the call the camera runs at 720p, up to 1.5 Mbps each; with more, at 360p.
 - Custom players that are not standard web videos may not work.
 
 ## Privacy and security

@@ -1,58 +1,142 @@
 import { browser } from 'wxt/browser';
-import { SIDEBAR_FLOATING, SIDEBAR_MOVE, SIDEBAR_TOGGLE } from '../messages.ts';
+import { SIDEBAR_FLOATING, SIDEBAR_TOGGLE } from '../messages.ts';
 
-const OPEN = { width: '320px', height: 'min(560px,calc(100vh - 220px))' };
-const CLOSED = { width: '60px', height: '60px' };
+const WIDTH = 320;
+/** On narrower pages the chat covers the film: shrinking it would leave too little. */
+const NARROWEST_PAGE = 800;
+const OPEN = `top:0;right:0;width:${WIDTH}px;height:100%;`;
+/** Folded away, only a tab on the edge is left. */
+const CLOSED = 'top:50%;right:0;width:44px;height:68px;transform:translateY(-50%);';
 const FRAME =
-  'position:fixed;border:0;z-index:2147483647;color-scheme:normal;background:transparent;';
-const POSITION_KEY = 'chatPlace';
-/**
- * Where the chat sits: how far from the right edge, and how far down its middle is. It starts
- * half way down the window, and opens from there towards both ends.
- */
-const START: { middle: number | undefined; right: number } = { middle: undefined, right: 12 };
+  'position:fixed;border:0;margin:0;padding:0;z-index:2147483647;color-scheme:normal;' +
+  'background:transparent;';
 const RAIN_WIDTH = 220;
 /** Players keep their controls at the bottom, so reactions start above them. */
 const CONTROLS = 72;
 
-const within = (value: number, max: number) => Math.min(Math.max(0, value), Math.max(0, max));
-
-/** The largest player on the page, or the whole window when it cannot be found. */
-function videoArea(): { left: number; top: number; right: number; bottom: number } {
-  const view = {
-    left: 0,
-    top: 0,
-    right: document.documentElement.clientWidth,
-    bottom: innerHeight,
-  };
-  let best = view;
+/** The largest player on the page. */
+function largestPlayer(): { element: Element; area: DOMRect } | undefined {
+  let best: { element: Element; area: DOMRect } | undefined;
   let size = 0;
   for (const element of document.querySelectorAll('video, iframe')) {
-    const rect = element.getBoundingClientRect();
-    const seen = {
-      left: Math.max(view.left, rect.left),
-      top: Math.max(view.top, rect.top),
-      right: Math.min(view.right, rect.right),
-      bottom: Math.min(view.bottom, rect.bottom),
-    };
-    const area = Math.max(0, seen.right - seen.left) * Math.max(0, seen.bottom - seen.top);
-    if (area <= size) continue;
-    best = seen;
-    size = area;
+    const area = element.getBoundingClientRect();
+    const seen =
+      Math.max(0, Math.min(innerWidth, area.right) - Math.max(0, area.left)) *
+      Math.max(0, Math.min(innerHeight, area.bottom) - Math.max(0, area.top));
+    if (seen <= size) continue;
+    best = { element, area };
+    size = seen;
   }
   return best;
 }
 
+/** Where the film is, or the whole window when it cannot be found. */
+function videoArea(): { left: number; top: number; right: number; bottom: number } {
+  const width = document.documentElement.clientWidth;
+  const area = largestPlayer()?.area;
+  if (!area) return { left: 0, top: 0, right: width, bottom: innerHeight };
+  return {
+    left: Math.max(0, area.left),
+    top: Math.max(0, area.top),
+    right: Math.min(width, area.right),
+    bottom: Math.min(innerHeight, area.bottom),
+  };
+}
+
+const spansWindow = (element: Element) =>
+  element.getBoundingClientRect().width >= innerWidth * 0.95;
+
+/** Fixed and absolute layers do not follow the page's margin. */
+const onItsOwn = (element: Element) => /fixed|absolute/.test(getComputedStyle(element).position);
+
+const depth = (element: Element) => {
+  let steps = 0;
+  for (let each = element.parentElement; each; each = each.parentElement) steps++;
+  return steps;
+};
+
 /**
- * Places the chat over the video, and the layer where reactions float. Both are extension pages
- * in frames, so the site cannot read them and does not see what is typed. The chat starts clear
- * of the bottom of the window, where players put their controls, and can be dragged elsewhere.
+ * What may have to get narrower besides the page, outermost first: what reaches the right edge,
+ * where the chat goes, and whatever holds the player. In full screen, what fills the screen.
+ */
+function layers(full: Element | null): Element[] {
+  if (full && full !== document.documentElement) return [...full.children];
+  const found = new Set<Element>(document.body?.children);
+  for (const y of [1, innerHeight / 2, innerHeight - 1]) {
+    for (const each of document.elementsFromPoint(innerWidth - 1, y)) found.add(each);
+  }
+  for (let each = largestPlayer()?.element; each; each = each.parentElement ?? undefined) {
+    found.add(each);
+  }
+  found.delete(document.documentElement);
+  return [...found].sort((a, b) => depth(a) - depth(b));
+}
+
+/** Narrows the site to make room for the chat, and can put everything back as it was. */
+class Room {
+  #changed = new Map<HTMLElement, [property: string, value: string, priority: string][]>();
+  #full: Element | null = null;
+
+  update(wanted: boolean, host: Element): void {
+    const full = document.fullscreenElement;
+    // What was narrowed for one layout is wrong in another.
+    const stale = !wanted || full !== this.#full;
+    let changed = stale && this.#restore();
+    this.#full = full;
+    if (wanted) {
+      changed = this.#set(document.documentElement, { 'margin-right': `${WIDTH}px` }) || changed;
+      const narrower = `calc(100% - ${WIDTH}px)`;
+      const covering = full !== null && full !== document.documentElement;
+      for (const layer of layers(full)) {
+        if (layer === host || !(layer instanceof HTMLElement) || this.#changed.has(layer)) continue;
+        // Measured one at a time: what sits inside a narrowed layer no longer spans the window.
+        if (!spansWindow(layer) || !(covering || onItsOwn(layer))) continue;
+        changed =
+          this.#set(layer, { width: narrower, 'max-width': narrower, 'min-width': '0' }) || changed;
+      }
+    }
+    // Players that size themselves from a script measure again.
+    if (changed) window.dispatchEvent(new Event('resize'));
+  }
+
+  #set(element: HTMLElement, styles: Record<string, string>): boolean {
+    if (this.#changed.has(element)) return false;
+    this.#changed.set(
+      element,
+      Object.keys(styles).map((property) => [
+        property,
+        element.style.getPropertyValue(property),
+        element.style.getPropertyPriority(property),
+      ]),
+    );
+    for (const [property, value] of Object.entries(styles)) {
+      element.style.setProperty(property, value, 'important');
+    }
+    return true;
+  }
+
+  #restore(): boolean {
+    const any = this.#changed.size > 0;
+    for (const [element, styles] of this.#changed) {
+      for (const [property, value, priority] of styles) {
+        element.style.setProperty(property, value, priority);
+      }
+    }
+    this.#changed.clear();
+    return any;
+  }
+}
+
+/**
+ * Puts the chat at the side of the video, and the layer where reactions float. Both are
+ * extension pages in frames, so the site cannot read them and does not see what is typed. The
+ * site gets narrower while the chat is open, so the film stays whole.
  */
 export class OnPageChat {
   readonly #host = document.createElement('openparty-chat');
   readonly #frame = document.createElement('iframe');
   readonly #rain = document.createElement('iframe');
-  #position = START;
+  readonly #room = new Room();
   #open = false;
   #visible = false;
   /** A video from the chat frame is floating in Picture in Picture. */
@@ -63,18 +147,14 @@ export class OnPageChat {
   readonly #onMessage = (event: MessageEvent) => {
     if (event.source !== this.#frame.contentWindow || typeof event.data !== 'object') return;
     const data = event.data as Record<string, unknown> | null;
-    const open = data?.[SIDEBAR_TOGGLE];
-    if (typeof open === 'boolean') {
-      this.#open = open;
-      this.#place();
-    }
     const floating = data?.[SIDEBAR_FLOATING];
     if (typeof floating === 'boolean') this.#floating = floating;
-    const move = data?.[SIDEBAR_MOVE] as { dx?: unknown; dy?: unknown; done?: unknown } | undefined;
-    if (typeof move?.dx === 'number' && typeof move.dy === 'number') {
-      this.#move(move.dx, move.dy);
-      if (move.done === true) void browser.storage.local.set({ [POSITION_KEY]: this.#position });
-    }
+    const open = data?.[SIDEBAR_TOGGLE];
+    if (typeof open !== 'boolean') return;
+    this.#open = open;
+    this.#place();
+    this.#fit();
+    this.#placeRain();
   };
 
   constructor() {
@@ -88,7 +168,6 @@ export class OnPageChat {
     this.#host.attachShadow({ mode: 'closed' }).append(this.#rain, this.#frame);
     this.#place();
     window.addEventListener('message', this.#onMessage);
-    void this.#restore();
   }
 
   setVisible(visible: boolean): void {
@@ -97,13 +176,13 @@ export class OnPageChat {
     else {
       this.#raise(null);
       this.#host.remove();
+      this.#fit();
     }
   }
 
   /** In full screen, only what is inside the full-screen element or above it can be seen. */
   keepVisible(): void {
     if (!this.#visible) return;
-    this.#placeRain();
     const full = document.fullscreenElement;
     // A video or a frame shows nothing put inside it, so those are covered from the top layer.
     const sealed = full?.localName === 'video' || full?.localName === 'iframe';
@@ -118,15 +197,16 @@ export class OnPageChat {
     if (stay || this.#host.parentElement === parent) {
       const covered = full && (sealed || !full.contains(this.#host));
       this.#raise(covered ? full : null);
-      return;
+    } else {
+      if (!this.#frame.src) {
+        this.#frame.src = browser.runtime.getURL('/sidebar.html');
+        this.#rain.src = browser.runtime.getURL('/reactions.html');
+      }
+      if (this.#host.isConnected && mover.moveBefore) mover.moveBefore(this.#host, null);
+      else parent.append(this.#host);
+      this.#raise(sealed ? full : null);
     }
-    if (!this.#frame.src) {
-      this.#frame.src = browser.runtime.getURL('/sidebar.html');
-      this.#rain.src = browser.runtime.getURL('/reactions.html');
-    }
-    if (this.#host.isConnected && mover.moveBefore) mover.moveBefore(this.#host, null);
-    else parent.append(this.#host);
-    this.#raise(sealed ? full : null);
+    this.#fit();
     this.#placeRain();
   }
 
@@ -151,42 +231,23 @@ export class OnPageChat {
 
   remove(): void {
     this.#above = null;
+    this.#visible = false;
     window.removeEventListener('message', this.#onMessage);
     this.#host.remove();
+    this.#fit();
   }
 
-  async #restore(): Promise<void> {
-    const stored = (await browser.storage.local.get(POSITION_KEY))[POSITION_KEY] as
-      | { middle?: unknown; right?: unknown }
-      | undefined;
-    if (!Number.isFinite(stored?.middle) || !Number.isFinite(stored?.right)) return;
-    this.#position = { middle: Number(stored?.middle), right: Number(stored?.right) };
-    this.#place();
+  #fit(): void {
+    const beside =
+      this.#visible && this.#open && !this.#frame.hidden && innerWidth >= NARROWEST_PAGE;
+    this.#room.update(beside, this.#host);
   }
 
   #place(): void {
-    const { width, height } = this.#open ? OPEN : CLOSED;
-    const { middle, right } = this.#position;
-    const down = middle === undefined ? '50vh' : `${middle}px`;
-    // Kept inside the window, even after it shrinks or the chat opens near an edge.
-    this.#frame.style.cssText =
-      `${FRAME}width:${width};height:${height};border-radius:20px;` +
-      `top:clamp(0px,calc(${down} - ${height} / 2),calc(100vh - ${height}));` +
-      `right:clamp(0px,${right}px,calc(100vw - ${width}));`;
-    this.#placeRain();
+    this.#frame.style.cssText = FRAME + (this.#open ? OPEN : CLOSED);
   }
 
-  #move(dx: number, dy: number): void {
-    const box = this.#frame.getBoundingClientRect();
-    const width = document.documentElement.clientWidth;
-    this.#position = {
-      middle: within(box.top + dy, innerHeight - box.height) + box.height / 2,
-      right: within(width - box.right - dx, width - box.width),
-    };
-    this.#place();
-  }
-
-  /** Down the right side of the film, or beside the chat or its bubble when in the way. */
+  /** Down the right side of the film, or beside the chat or its tab when they are in the way. */
   #placeRain(): void {
     const video = videoArea();
     const chat = this.#frame.getBoundingClientRect();

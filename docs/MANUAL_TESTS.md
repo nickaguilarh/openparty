@@ -24,7 +24,8 @@ Use two profiles or two people, each with their own account.
 2. Play, pause, jump forward ten minutes and jump back. Both sides must follow within a second.
 3. During an ad on one side, the other must wait and then continue.
 4. Let the next episode start. The guest must follow it.
-5. In full screen, open the chat with a click. It must not cover the player's controls.
+5. With the chat open, the film and the player's controls must end where the chat begins, both
+   in the page and in the player's full screen. Folding the chat must give the width back.
    In Chrome, also open Picture in Picture: your friends must stay visible above the film.
 
 ## Reactions and the chat over the video (about 3 minutes per browser)
@@ -35,8 +36,10 @@ Use two profiles or two people, each with their own account.
 2. Open the chat and press its Picture in Picture button. Your friends must float above the film,
    and stay after closing the chat. In Safari, if nothing floats, the party window must come
    forward.
-3. Drag the chat by its bubble and by its header, then reload the page: it must stay there.
-4. Repeat in full screen. The player's controls must stay clear.
+3. Fold the chat with its arrow, then reload the page: it must stay folded. Open it again from
+   its tab.
+4. With cameras on, their pictures must show at the top of the chat. With five or more, four
+   are shown, and someone speaking off screen must take a place.
 5. With the video itself in full screen (its own button on a plain video), reactions must still
    float up. The chat is hidden there. In Safari, also open the chat's Picture in Picture, go
    into full screen and back: the floating video must keep moving. While it floats, the chat

@@ -23,13 +23,15 @@ invite holds. Camera and voice never do.
 If you add a TURN server, your invites carry its address, user name and password, so that
 friends can use it too. Turn this off in _Settings_.
 
-The Picture in Picture button of the chat over the video copies your friends' cameras into that
-chat, over a connection that never leaves your computer. The video site cannot see inside it.
+The chat at the side of the video shows your friends' cameras, from a copy the party window
+sends it over a connection that never leaves your computer. The video site cannot see inside it.
+It does change the size of the site's page, to make room for the chat.
 
 ## What is stored
 
 - **On your device:** your profile and settings. They are never sent to a cloud account.
-- **In memory only:** other people's profiles and the chat. They disappear when the party ends.
+  Also the nickname of each friend whose volume you lowered, up to 50, to use it again next time.
+- **In memory only:** the rest of other people's profiles, and the chat. They disappear when the party ends.
 - **Pictures** are re-encoded before sharing, which removes hidden data such as location.
 
 Each party uses a new random identity, so people cannot link you between parties by ID.

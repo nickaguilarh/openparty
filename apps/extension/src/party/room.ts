@@ -33,13 +33,14 @@ import { Mirror } from './mirror.ts';
 import { MAX_RETRIES } from './retries.ts';
 import { errorMessage } from './setup.ts';
 import { SpeechDetector } from './speech.ts';
+import { Stage } from './stage.ts';
 import { VideoTab } from './video-tab.ts';
 import { Voices } from './voices.ts';
+import { Volumes } from './volumes.ts';
 
 const callText = {
   permission: 'callPermission',
   'no-device': 'callNoDevice',
-  'too-many-cameras': 'callTooMany',
   failed: 'callFailed',
 } as const;
 
@@ -73,8 +74,10 @@ const LINK_CHECK_MS = 3000;
 
 export class Room {
   readonly #row: Row;
-  readonly #voices = new Voices($('audio'));
+  readonly #volumes = new Volumes();
+  readonly #voices = new Voices($('audio'), (id, player) => void this.#restoreVolume(id, player));
   readonly #floating: Floating;
+  readonly #stage = new Stage();
   /** The picture lent to the chat over the video. */
   readonly #mirror: Mirror;
   readonly #chat = new ChatList($('chat'));
@@ -372,16 +375,23 @@ export class Room {
     document.body.dataset.ready = String(party.ready);
     document.body.dataset.host = String(party.isHost);
 
+    const cameras = new Map<string, MediaStream>();
+    for (const { id, call: status } of party.members) {
+      const camera =
+        id === party.selfId ? call.camera : status.camera ? call.remote.get(id)?.camera : undefined;
+      if (camera) cameras.set(id, camera);
+    }
+    const shown = this.#stage.pick(
+      [...cameras.keys()],
+      this.#speaking,
+      party.selfId,
+      performance.now(),
+    );
     const seats: Seat[] = people.map((person) => {
-      const member = party.members.find(({ id }) => id === person.id);
       return {
         person,
         state: this.#stateText(person),
-        camera: person.self
-          ? call.camera
-          : member?.call.camera
-            ? call.remote.get(person.id)?.camera
-            : undefined,
+        camera: shown.includes(person.id) ? cameras.get(person.id) : undefined,
         speaking: this.#speaking.has(person.id),
         reaction: this.#reactions.get(person.id),
       };
@@ -422,11 +432,14 @@ export class Room {
       notice: party.target?.waitingFor.length ? screen.text : undefined,
       message: party.chat.at(-1),
       call: call.status,
+      shown,
     });
     const { inCall, mic, camera } = call.status;
     const ready = party.ready && !this.#failed;
     this.#updateSidebar({
-      people,
+      people: people.map((person) =>
+        shown.includes(person.id) ? { ...person, camera: true } : person,
+      ),
       chat: party.chat,
       status,
       call: { ready, inCall, mic, camera },
@@ -504,6 +517,12 @@ export class Room {
       const audio = player();
       if (audio) audio.volume = Number((target as HTMLInputElement).value);
     });
+    // Saved when the slider is let go, not at every step.
+    $('volume').addEventListener('change', () => {
+      const audio = player();
+      const name = this.#selected && this.#nameOf(this.#selected);
+      if (audio && name) void this.#volumes.set(name, audio.volume);
+    });
     $('person-mute').addEventListener('click', () => {
       const audio = player();
       if (audio) audio.muted = !audio.muted;
@@ -512,6 +531,18 @@ export class Room {
     $('person-remove').addEventListener('click', () => {
       if (this.#selected) this.#remove(this.#selected);
     });
+  }
+
+  #nameOf(id: string): string | undefined {
+    return this.controller.party.members.find((member) => member.id === id)?.profile?.nickname;
+  }
+
+  async #restoreVolume(id: string, player: HTMLAudioElement): Promise<void> {
+    const name = this.#nameOf(id);
+    const volume = name && (await this.#volumes.get(name));
+    if (typeof volume !== 'number') return;
+    player.volume = volume;
+    this.draw();
   }
 
   #drawPerson(people: PersonView[]): void {
@@ -850,6 +881,7 @@ export class Room {
       if (message?.type === 'continue') this.controller.party.continueAnyway();
       if (message?.type === 'reaction') this.controller.party.sendReaction(message.emoji);
       if (message?.type === 'signal') void this.#mirror.receive(message.signal);
+      if (message?.type === 'floating') this.#floating.setLentFloating(message.on);
       if (message?.type === 'show') void this.#comeForward();
       if (message?.type === 'mic') void this.#callFromChat('microphone');
       if (message?.type === 'camera') void this.#callFromChat('camera');
