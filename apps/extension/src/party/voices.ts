@@ -4,7 +4,11 @@ import { h } from '../ui/dom.ts';
 export class Voices {
   #players = new Map<string, HTMLAudioElement>();
 
-  constructor(private readonly home: HTMLElement) {}
+  /** `onNew` runs once for each person, when they are first heard. */
+  constructor(
+    private readonly home: HTMLElement,
+    private readonly onNew: (id: string, player: HTMLAudioElement) => void,
+  ) {}
 
   update(streams: ReadonlyMap<string, MediaStream>, members: ReadonlySet<string>): void {
     for (const [id, player] of this.#players) {
@@ -20,6 +24,7 @@ export class Voices {
         player = h('audio', { autoplay: true });
         this.#players.set(id, player);
         this.home.append(player);
+        this.onNew(id, player);
       }
       if (player.srcObject !== stream) player.srcObject = stream;
     }

@@ -34,6 +34,7 @@ import { SpeechDetector } from './speech.ts';
 import { Stage } from './stage.ts';
 import { VideoTab } from './video-tab.ts';
 import { Voices } from './voices.ts';
+import { Volumes } from './volumes.ts';
 
 const callText = {
   permission: 'callPermission',
@@ -71,7 +72,8 @@ const LINK_CHECK_MS = 3000;
 
 export class Room {
   readonly #row: Row;
-  readonly #voices = new Voices($('audio'));
+  readonly #volumes = new Volumes();
+  readonly #voices = new Voices($('audio'), (id, player) => void this.#restoreVolume(id, player));
   readonly #floating: Floating;
   readonly #stage = new Stage();
   /** The picture lent to the chat over the video. */
@@ -490,6 +492,12 @@ export class Room {
       const audio = player();
       if (audio) audio.volume = Number((target as HTMLInputElement).value);
     });
+    // Saved when the slider is let go, not at every step.
+    $('volume').addEventListener('change', () => {
+      const audio = player();
+      const name = this.#selected && this.#nameOf(this.#selected);
+      if (audio && name) void this.#volumes.set(name, audio.volume);
+    });
     $('person-mute').addEventListener('click', () => {
       const audio = player();
       if (audio) audio.muted = !audio.muted;
@@ -498,6 +506,18 @@ export class Room {
     $('person-remove').addEventListener('click', () => {
       if (this.#selected) this.#remove(this.#selected);
     });
+  }
+
+  #nameOf(id: string): string | undefined {
+    return this.controller.party.members.find((member) => member.id === id)?.profile?.nickname;
+  }
+
+  async #restoreVolume(id: string, player: HTMLAudioElement): Promise<void> {
+    const name = this.#nameOf(id);
+    const volume = name && (await this.#volumes.get(name));
+    if (typeof volume !== 'number') return;
+    player.volume = volume;
+    this.draw();
   }
 
   #drawPerson(people: PersonView[]): void {
