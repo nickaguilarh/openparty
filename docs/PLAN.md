@@ -76,7 +76,10 @@ Confirmed scope:
 people. The host still assigns `seq`, keeps the clock and enforces permissions. With
 manual codes a guest needs only one exchange, with the host, who then passes along the
 connection details for the other guests. Limit of 8 people. If the host leaves, the
-longest-connected guest takes over.
+longest-connected guest takes over. If everyone leaves, the first person back with the old
+invite becomes the host: after 15 s in the room (with a relay reachable) without hearing from
+one. Such a restarted party has term 0, or 1 once someone follows it, and gives way to a host
+that was there all along; between two restarted ones the higher term wins, then the lower ID.
 
 **Where it runs.** A hidden extension page, the *offscreen document*, owns the WebRTC
 connections, call, chat and participant list, in Chrome 116 and Safari 27.3 or later. It

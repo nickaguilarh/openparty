@@ -55,7 +55,7 @@ export default async function setup() {
     }
   };
   if (existsSync(FILES.video)) return cleanUp;
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ channel: 'chromium' });
   const page = await browser.newPage({ viewport: { width: 320, height: 180 } });
   await page.setContent('<body style="background:linear-gradient(#846,#248)">');
   const frame = await page.screenshot({ type: 'jpeg' });
