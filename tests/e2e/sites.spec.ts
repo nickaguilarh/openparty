@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { BrowserContext } from '@playwright/test';
 import { FILES } from './files.ts';
-import { expect, expectInSync, type Person, test } from './fixtures.ts';
+import { expect, expectInSync, type Person, shot, test } from './fixtures.ts';
 
 /** Nothing in this file may reach the real sites. */
 const OFFLINE = ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1'];
@@ -121,7 +121,10 @@ async function openImitation(person: Person, url: string) {
 
 for (const site of sites) {
   test(`imitated ${site.name}`, async ({ person }) => {
-    const [ana, ben] = await Promise.all([person('Ana', OFFLINE), person('Ben', OFFLINE)]);
+    const [ana, ben] = await Promise.all([
+      person('Ana', { args: OFFLINE }),
+      person('Ben', { args: OFFLINE }),
+    ]);
     const { origin } = new URL(site.url);
     await Promise.all([ana, ben].map(({ context }) => imitate(context, origin, site.html)));
     // Lets the test reach a video inside a closed shadow root.
@@ -200,7 +203,10 @@ for (const site of sites) {
 test('imitated Crunchyroll, whose player is in a frame from another address', async ({
   person,
 }) => {
-  const [ana, ben] = await Promise.all([person('Ana', OFFLINE), person('Ben', OFFLINE)]);
+  const [ana, ben] = await Promise.all([
+    person('Ana', { args: OFFLINE }),
+    person('Ben', { args: OFFLINE }),
+  ]);
   for (const { context } of [ana, ben]) {
     await imitate(
       context,
@@ -224,9 +230,13 @@ test('imitated Crunchyroll, whose player is in a frame from another address', as
 });
 
 test('moves guests to the next episode', async ({ person }) => {
-  const [ana, ben] = await Promise.all([person('Ana', OFFLINE), person('Ben', OFFLINE)]);
+  const [ana, ben] = await Promise.all([
+    person('Ana', { args: OFFLINE }),
+    person('Ben', { args: OFFLINE }),
+  ]);
   for (const { context } of [ana, ben]) {
     await imitate(context, 'https://www.youtube.com', sites[0].html);
+    await imitate(context, 'https://www.crunchyroll.com', player);
   }
   await ana.openVideo('https://www.youtube.com/watch?v=abcdefghijk');
   await ana.host();
@@ -238,4 +248,12 @@ test('moves guests to the next episode', async ({ person }) => {
   await expect.poll(() => ben.video.url()).toContain('lmnopqrstuv');
   await ana.control('play');
   await expectInSync(ana, ben, false);
+
+  // Another site is never opened on its own. Only a while together tells it from having joined.
+  await ben.video.waitForTimeout(3500);
+  await ana.video.goto('https://www.crunchyroll.com/watch/GRDQPM1ZY');
+  await expect(ben.party.locator('#status')).toHaveText('The party changed videos');
+  await expect(ben.party.getByRole('button', { name: /^Open video on/ })).toBeVisible();
+  await shot(ben.video, 'moved');
+  expect(ben.video.url()).toContain('youtube.com');
 });

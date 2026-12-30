@@ -35,7 +35,25 @@ export default async function setup() {
   ];
   writeFileSync(path, JSON.stringify(manifest));
 
-  const cleanUp = () => rmSync(FILES.extension, { recursive: true, force: true });
+  // Another copy where two browsers never find a route: only TURN is allowed, and there is none.
+  // Playwright cannot reach the party's hidden page before its own code runs.
+  cpSync(FILES.extension, FILES.blocked, { recursive: true });
+  writeFileSync(
+    `${FILES.blocked}/blocked.js`,
+    `const Real = RTCPeerConnection;
+     window.RTCPeerConnection = class extends Real {
+       constructor(configuration) { super({ ...configuration, iceTransportPolicy: 'relay' }); }
+     };`,
+  );
+  const hidden = `${FILES.blocked}/offscreen.html`;
+  const html = readFileSync(hidden, 'utf8');
+  writeFileSync(hidden, html.replace('<script', '<script src="/blocked.js"></script><script'));
+
+  const cleanUp = () => {
+    for (const copy of [FILES.extension, FILES.blocked]) {
+      rmSync(copy, { recursive: true, force: true });
+    }
+  };
   if (existsSync(FILES.video)) return cleanUp;
   const browser = await chromium.launch({ channel: 'chromium' });
   const page = await browser.newPage({ viewport: { width: 320, height: 180 } });

@@ -23,7 +23,7 @@ test('four people hold a call while the video stays in sync', async ({ web, pers
   await ana.control('play');
 
   // Joining a call never turns on the camera.
-  await Promise.all(people.map((each) => each.party.locator('#call-join').click()));
+  await Promise.all(people.map((each) => each.party.locator('#mic').click()));
   for (const each of people) {
     await expect(each.party.locator('#mic')).toHaveAttribute('aria-pressed', 'true');
     await expect(each.party.locator('#camera')).toHaveAttribute('aria-pressed', 'false');
@@ -49,14 +49,23 @@ test('four people hold a call while the video stays in sync', async ({ web, pers
 });
 
 test('explains a blocked microphone and keeps the party going', async ({ web, person }) => {
-  const ana = await person('Ana', ['--deny-permission-prompts']);
+  const ana = await person('Ana');
   await ana.openVideo(`${web.url}/watch`);
   await ana.host();
-  await ana.party.evaluate(() => {
-    navigator.mediaDevices.getUserMedia = () =>
-      Promise.reject(new DOMException('', 'NotAllowedError'));
-  });
-  await ana.party.locator('#call-join').click();
+  const refuse = () => {
+    // The chat asks, and the hidden page opens the devices.
+    const pages = [window, ...chrome.extension.getViews()] as unknown as (typeof globalThis)[];
+    for (const page of pages) {
+      page.navigator.mediaDevices.getUserMedia = () =>
+        page.Promise.reject(new page.DOMException('', 'NotAllowedError'));
+    }
+  };
+  await ana.party.evaluate(refuse);
+  await ana.party.locator('#mic').click();
   await expect(ana.party.locator('#notice')).toContainText('blocked the microphone');
-  await expect(ana.party.locator('#call-join')).toBeVisible();
+  await expect(ana.party.locator('#mic')).toHaveAttribute('aria-pressed', 'false');
+  // Some sites do not let the browser ask on their pages, so there is a way to do it apart.
+  const opened = ana.context.waitForEvent('page');
+  await ana.party.locator('#allow').click();
+  await expect((await opened).locator('#ask')).toBeVisible();
 });

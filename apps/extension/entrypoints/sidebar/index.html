@@ -11,31 +11,222 @@
     <div id="bubble" class="op bubble">
       <button type="button" id="open" aria-expanded="false" aria-controls="panel"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg></button>
       <span id="unread" aria-hidden="true" hidden></span>
+      <i id="live" aria-hidden="true" hidden></i>
     </div>
     <section id="panel" class="op over" aria-label="OpenParty" hidden>
       <header>
         <h2>OpenParty</h2>
         <button type="button" id="float" aria-pressed="false" data-i18n-label="floatTiles"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h5"/><rect x="13" y="14" width="8" height="6" rx="1.5"/></svg></button>
-        <button type="button" id="window" data-i18n-label="openWindow"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg></button>
+        <button type="button" id="settings-open" data-i18n-label="settings"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
         <button type="button" id="leave"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/></svg><span></span></button>
         <button type="button" id="close" data-i18n-label="closeChat"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       </header>
-      <p id="status" aria-live="polite"></p>
-      <button type="button" id="continue" class="main" hidden data-i18n="continueAnyway"></button>
-      <video id="cameras" muted autoplay playsinline data-i18n-label="cameras" hidden></video>
-      <div id="people" class="mini" role="img"></div>
-      <div class="chat">
-        <div id="chat" class="lines" role="log" tabindex="0"></div>
-        <div id="reaction-picker"></div>
-        <form id="form" class="write">
-          <input name="text" maxlength="2000" autocomplete="off" />
-          <button type="submit" data-i18n-label="send"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-7-6 15-3-6z"/></svg></button>
-        </form>
+
+      <div class="window">
+        <div id="top" class="top">
+          <div id="notice" class="alert" role="alert" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span id="notice-text"></span></div>
+          <button type="button" id="allow" hidden data-i18n="allowInTab"></button>
+          <div class="screen">
+            <div class="words">
+              <h1 id="status" aria-live="polite"></h1>
+              <p id="status-detail"></p>
+            </div>
+            <button type="button" id="invite" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg><span data-i18n="invite"></span></button>
+            <button type="button" id="continue" class="main" hidden data-i18n="continueAnyway"></button>
+            <button type="button" id="open-video" class="main" hidden></button>
+            <button type="button" id="share" class="main" hidden></button>
+            <button type="button" id="invite-copy" class="main" hidden data-i18n="copyInvite"></button>
+            <button type="button" id="retry" class="main" hidden data-i18n="retry"></button>
+            <button type="button" id="failed-settings" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span data-i18n="openSettings"></span></button>
+          </div>
+          <div id="relay-note" class="relay-note" hidden>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1l6-3v12l-6-3v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM4 3l16 18"/></svg>
+            <p id="relay-note-text" role="status"></p>
+            <button type="button" id="relay-fix" data-i18n="howToFix"></button>
+          </div>
+          <ul id="people" class="crew"></ul>
+          <p id="announce" class="only-read" role="status"></p>
+          <div id="invite-code" class="field" hidden>
+            <label for="invite-text" data-i18n="inviteCode"></label>
+            <input id="invite-text" readonly />
+          </div>
+
+          <section id="reply" class="panel" hidden>
+            <label for="reply-code" data-i18n="replyLabel"></label>
+            <textarea id="reply-code" rows="4" readonly></textarea>
+            <button type="button" id="reply-copy" class="main" data-i18n="copyCode"></button>
+          </section>
+
+          <section id="invite-manual" class="panel" hidden>
+            <h2 id="manual-title" data-i18n="inviteTitle"></h2>
+            <button type="button" id="manual-create" data-i18n="manualCreate"></button>
+            <div id="manual-steps" class="steps" hidden>
+              <div class="field">
+                <label for="manual-offer" data-i18n="manualStep1"></label>
+                <textarea id="manual-offer" rows="2" readonly></textarea>
+                <button type="button" id="manual-copy" class="main" data-i18n="copyCode"></button>
+              </div>
+              <div class="field">
+                <label for="manual-answer" data-i18n="manualStep2"></label>
+                <textarea id="manual-answer" rows="2" spellcheck="false"></textarea>
+                <button type="button" id="manual-accept" data-i18n="connect"></button>
+              </div>
+              <p id="manual-notice" class="hint" role="alert"></p>
+            </div>
+          </section>
+
+          <details id="debug" open hidden>
+            <summary data-i18n="debugTitle"></summary>
+            <pre id="debug-log" class="log" tabindex="0"></pre>
+            <button type="button" id="debug-copy" data-i18n="debugCopy"></button>
+          </details>
+        </div>
+
+        <div id="conversation" class="chat">
+          <div id="chat" class="lines" role="log" tabindex="0"></div>
+          <div id="reaction-picker"></div>
+          <form id="chat-form" class="write">
+            <input name="text" maxlength="2000" autocomplete="off" />
+            <button type="submit" data-i18n-label="send"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-7-6 15-3-6z"/></svg></button>
+          </form>
+        </div>
       </div>
-      <div class="controls">
-        <button type="button" id="mic" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-        <button type="button" id="camera" aria-pressed="false" data-i18n-label="camera"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="3"/><path d="M15 11l6-4v10l-6-4"/></svg></button>
+      <div id="controls" class="controls">
+        <button type="button" id="mic" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="mic-text"></span></button>
+        <button type="button" id="camera" aria-pressed="false" data-i18n-label="camera"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="3"/><path d="M15 11l6-4v10l-6-4"/></svg><span id="camera-text" data-i18n="camera"></span></button>
+        <button type="button" id="call-leave" hidden data-i18n-label="leaveCall"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15v-2c5-5 13-5 18 0v2l-5 1v-3c-3-1-5-1-8 0v3z"/></svg></button>
       </div>
     </section>
+    <section id="ended" class="op over lit" aria-labelledby="ended-title" hidden>
+      <div class="window">
+        <div class="top">
+          <div class="screen">
+            <div class="words">
+              <h1 id="ended-title" tabindex="-1" data-i18n="endedTitle"></h1>
+              <p id="ended-text"></p>
+            </div>
+            <button type="button" id="ended-close" class="main" data-i18n="close"></button>
+          </div>
+          <ul id="ended-people" class="crew"></ul>
+        </div>
+      </div>
+    </section>
+
+    <dialog id="person" class="op sheet person-sheet" aria-labelledby="person-name">
+      <div class="title">
+        <h2 id="person-name"></h2>
+        <button type="button" id="person-close" data-i18n-label="close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <p id="person-notes" class="hint"></p>
+      <dl id="person-facts" class="facts"></dl>
+      <div id="person-options" class="options">
+        <div id="person-sound" class="field">
+          <label id="volume-label" for="volume"></label>
+          <input id="volume" type="range" min="0" max="1" step="0.05" />
+        </div>
+        <button type="button" id="person-mute"></button>
+        <button type="button" id="person-remove"></button>
+      </div>
+      <div id="person-confirm" class="options" hidden>
+        <p id="person-question"></p>
+        <div class="pair">
+          <button type="button" id="person-cancel" aria-describedby="person-question" data-i18n="cancel"></button>
+          <button type="button" id="person-confirmed" aria-describedby="person-question" class="main" data-i18n="remove"></button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="settings" class="op sheet settings" aria-labelledby="settings-title">
+      <div class="title">
+        <h1 id="settings-title" data-i18n="settings"></h1>
+        <button type="button" id="settings-close" data-i18n-label="close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="split">
+        <nav id="sections">
+          <button type="button" id="go-profile" data-section="profile" data-i18n="profile"></button>
+          <button type="button" id="go-party" data-section="party" data-i18n="party"></button>
+          <button type="button" id="go-devices" data-section="devices" data-i18n="devices"></button>
+          <button type="button" id="go-network" data-section="network" data-i18n="networkTitle"></button>
+          <button type="button" id="go-connection" data-section="connection" data-i18n="debugTitle"></button>
+        </nav>
+        <section id="section-profile" aria-labelledby="go-profile">
+          <form id="profile" class="stack">
+            <div class="field">
+              <label for="nickname" data-i18n="nickname"></label>
+              <input id="nickname" required maxlength="32" autocomplete="off" />
+            </div>
+            <div class="inline">
+              <ul id="avatar" class="crew" aria-hidden="true"></ul>
+              <label class="button">
+                <span data-i18n="choosePicture"></span>
+                <input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" />
+              </label>
+              <button id="avatar-remove" type="button" class="plain" hidden data-i18n="removePicture"></button>
+            </div>
+            <div class="field">
+              <span id="colors-title" data-i18n="yourSeat"></span>
+              <div id="colors" class="seats" role="radiogroup" aria-labelledby="colors-title"></div>
+            </div>
+            <p id="profile-notice" class="hint" role="status"></p>
+            <p class="hint" data-i18n="profileHint"></p>
+          </form>
+        </section>
+        <section id="section-party" aria-labelledby="go-party" hidden>
+          <label class="switch" id="control-row"><span data-i18n="hostOnly"></span><input id="host-only" type="checkbox" /></label>
+          <label class="switch"><span data-i18n="lowerVolume"></span><input id="lower-volume" type="checkbox" /></label>
+          <label class="switch"><span data-i18n="pushToTalk"></span><input id="push-to-talk" type="checkbox" /></label>
+        </section>
+        <section id="section-devices" class="stack" aria-labelledby="go-devices" hidden>
+          <div id="devices" class="steps">
+            <div class="field">
+              <label for="mic-device" data-i18n="microphone"></label>
+              <select id="mic-device"></select>
+            </div>
+            <div class="field">
+              <label for="camera-device" data-i18n="camera"></label>
+              <select id="camera-device"></select>
+            </div>
+          </div>
+          <p id="devices-later" class="hint" data-i18n="devicesLater"></p>
+          <p class="hint" data-i18n="callHint"></p>
+        </section>
+        <section id="section-network" aria-labelledby="go-network" hidden>
+          <form id="network" class="stack">
+            <p class="hint" data-i18n="networkHint"></p>
+            <div class="field">
+              <label for="relays" data-i18n="relays"></label>
+              <textarea id="relays" rows="2" spellcheck="false" placeholder="wss://"></textarea>
+            </div>
+            <div class="field">
+              <label for="stun" data-i18n="stun"></label>
+              <input id="stun" spellcheck="false" placeholder="stun:" />
+            </div>
+            <div class="field">
+              <label for="turn-url" data-i18n="turn"></label>
+              <input id="turn-url" spellcheck="false" placeholder="turn:" />
+            </div>
+            <div class="pair">
+              <div class="field">
+                <label for="turn-user" data-i18n="turnUser"></label>
+                <input id="turn-user" autocomplete="off" />
+              </div>
+              <div class="field">
+                <label for="turn-password" data-i18n="turnPassword"></label>
+                <input id="turn-password" type="password" autocomplete="off" />
+              </div>
+            </div>
+            <label class="switch"><span data-i18n="shareTurn"></span><input id="share-turn" type="checkbox" /></label>
+            <p class="hint" data-i18n="shareTurnHint"></p>
+            <button type="submit" class="main" data-i18n="save"></button>
+            <p id="settings-notice" role="status"></p>
+          </form>
+        </section>
+        <section id="section-connection" class="stack" aria-labelledby="go-connection" hidden>
+          <pre id="connection-log" class="log" tabindex="0"></pre>
+          <button type="button" id="connection-copy" data-i18n="debugCopy"></button>
+          <p id="connection-copied" class="hint" role="status"></p>
+        </section>
+      </div>
+    </dialog>
   </body>
 </html>

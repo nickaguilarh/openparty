@@ -23,15 +23,20 @@ invite holds. Camera and voice never do.
 If you add a TURN server, your invites carry its address, user name and password, so that
 friends can use it too. Turn this off in _Settings_.
 
-The chat at the side of the video shows your friends' cameras, from a copy the party window
-sends it over a connection that never leaves your computer. The video site cannot see inside it.
-It does change the size of the site's page, to make room for the chat.
+The party runs in a hidden page of the extension and is shown at the side of the video. In Safari
+the cameras cross between both over a connection that never leaves your computer. The video site
+cannot see inside. It can see that its page got narrower, to make room.
+
+Closing the tab of the video turns your camera and microphone off at once. They also turn off after
+20 seconds without the party on the page, and the toolbar icon has a mark while they are on.
 
 ## What is stored
 
 - **On your device:** your profile and settings. They are never sent to a cloud account.
   Also the nickname of each friend whose volume you lowered, up to 50, to use it again next time.
 - **In memory only:** the rest of other people's profiles, and the chat. They disappear when the party ends.
+- **In memory until you leave or close the browser:** the invite of your party and the address of its
+  video, to bring you back after a reload or after closing the tab. They are never written to disk.
 - **Pictures** are re-encoded before sharing, which removes hidden data such as location.
 
 Each party uses a new random identity, so people cannot link you between parties by ID.
@@ -52,6 +57,7 @@ services, and they have their own privacy rules.
 | `activeTab`           | Read the address of the tab where you click the icon  |
 | `scripting`           | Control the video in that tab                         |
 | `storage`             | Keep your profile and settings on your device         |
+| `offscreen`           | Keep the party going while the video page reloads     |
 | Access to one site    | Requested when you start or join a party on that site |
 | Camera and microphone | Requested by the browser when you join a call         |
 

@@ -8,9 +8,6 @@
   "popupStart": {
     "message": "Start a party here"
   },
-  "popupJoin": {
-    "message": "Join a party"
-  },
   "popupInvite": {
     "message": "Your friends saved you a seat."
   },
@@ -77,9 +74,6 @@
   "profileHint": {
     "message": "Saved only on this device. People in your party can see it."
   },
-  "joinTitle": {
-    "message": "A seat is waiting for you"
-  },
   "inviteCode": {
     "message": "Invite link or code"
   },
@@ -88,9 +82,6 @@
   },
   "privacyText": {
     "message": "Browsers connect directly, so people in the party can see your IP address. So can the public relays and the STUN server that help you connect. They cannot see your chat, video or calls."
-  },
-  "startRelay": {
-    "message": "Start party"
   },
   "startManual": {
     "message": "Start with manual codes"
@@ -128,9 +119,6 @@
   },
   "confirmLeave": {
     "message": "Leave?"
-  },
-  "openWindow": {
-    "message": "Open the party window"
   },
   "signalGood": {
     "message": "Good"
@@ -336,7 +324,7 @@
     "message": "Devices"
   },
   "pushToTalk": {
-    "message": "Hold Space in this window to talk"
+    "message": "Hold Space in the chat to talk"
   },
   "callPermission": {
     "message": "The browser blocked the microphone or camera. Allow it and try again."
@@ -352,9 +340,6 @@
   },
   "hostOnly": {
     "message": "Only the host can play, pause and seek"
-  },
-  "showSidebar": {
-    "message": "Show chat over the video"
   },
   "lowerVolume": {
     "message": "Lower the film while someone speaks"
@@ -442,9 +427,6 @@
   "endedLeft": {
     "message": "You left the party."
   },
-  "popupJoinInvite": {
-    "message": "Join the party"
-  },
   "popupSite": {
     "message": "Watch $ARG1$ with your friends.",
     "placeholders": {
@@ -459,18 +441,6 @@
   "yourSeat": {
     "message": "Your seat in the row"
   },
-  "setupTitle": {
-    "message": "Pick your seat"
-  },
-  "setupText": {
-    "message": "This is how your friends will see you."
-  },
-  "joinText": {
-    "message": "Paste the invite you received."
-  },
-  "joinReady": {
-    "message": "Check your nickname and come in."
-  },
   "replyLabel": {
     "message": "Your code. It works once"
   },
@@ -480,17 +450,11 @@
   "inviteCopied": {
     "message": "Invite copied"
   },
-  "backToWindow": {
-    "message": "Back to the party window"
-  },
   "party": {
     "message": "Party"
   },
   "close": {
     "message": "Close"
-  },
-  "closeWindow": {
-    "message": "Close window"
   },
   "retry": {
     "message": "Try again"
@@ -541,17 +505,6 @@
   "chatEmpty": {
     "message": "The conversation will appear here."
   },
-  "peopleState": {
-    "message": "$ARG1$: $ARG2$",
-    "placeholders": {
-      "arg1": {
-        "content": "$1"
-      },
-      "arg2": {
-        "content": "$2"
-      }
-    }
-  },
   "reactions": {
     "message": "Reactions"
   },
@@ -562,9 +515,6 @@
         "content": "$1"
       }
     }
-  },
-  "cameras": {
-    "message": "Cameras"
   },
   "noCamera": {
     "message": "No camera"
@@ -605,6 +555,50 @@
   "howToFix": {
     "message": "How to fix it"
   },
+  "accessFromPopup": {
+    "message": "To open $ARG1$, press the OpenParty button in the toolbar and allow that site.",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "allowInTab": {
+    "message": "Allow them in a tab"
+  },
+  "allowTitle": {
+    "message": "Turn on your microphone and camera"
+  },
+  "allowText": {
+    "message": "The browser asks once for OpenParty. Nothing turns on until you press the buttons in your party."
+  },
+  "allowButton": {
+    "message": "Allow microphone and camera"
+  },
+  "allowDone": {
+    "message": "Done. You can close this tab."
+  },
+  "savedTitle": {
+    "message": "Your party is saved"
+  },
+  "resume": {
+    "message": "Back to the party"
+  },
+  "forget": {
+    "message": "Forget this party"
+  },
+  "goToVideo": {
+    "message": "Go to the video"
+  },
+  "callNoPage": {
+    "message": "Open the video first. The camera and microphone work beside it."
+  },
+  "endedAway": {
+    "message": "You closed the video. You can come back from the OpenParty button."
+  },
+  "startFailed": {
+    "message": "That did not work. Try again."
+  },
   "shareVideo": {
     "message": "Share the video on $ARG1$",
     "placeholders": {
@@ -618,5 +612,63 @@
   },
   "statusNoTabText": {
     "message": "Go to the tab with your video and press the OpenParty button in the toolbar."
+  },
+  "orJoin": {
+    "message": "or join one"
+  },
+  "pasteHere": {
+    "message": "Paste it here"
+  },
+  "noCode": {
+    "message": "Paste the invite your friend sent you."
+  },
+  "savedWhere": {
+    "message": "$ARG1$, on $ARG2$.",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "savedHost": {
+    "message": "If nobody is left, you will be the host."
+  },
+  "onePerson": {
+    "message": "1 person"
+  },
+  "peopleCount": {
+    "message": "$ARG1$ people",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusReturning": {
+    "message": "Returning to the party…"
+  },
+  "statusMoved": {
+    "message": "The party changed videos"
+  },
+  "signal": {
+    "message": "Signal"
+  },
+  "cancel": {
+    "message": "Cancel"
+  },
+  "remove": {
+    "message": "Remove"
+  },
+  "profile": {
+    "message": "Profile"
+  },
+  "settingsSections": {
+    "message": "Settings sections"
+  },
+  "devicesLater": {
+    "message": "Join the call to choose your microphone and camera."
   }
 }

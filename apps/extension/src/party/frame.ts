@@ -256,28 +256,6 @@ function rise(context: Context, each: NonNullable<Picture['rising']>[number], fl
   context.restore();
 }
 
-const GRID = { width: 640, tile: 240, gap: 6 };
-
-/** The size of the picture with only the cameras, two to a row. */
-export function gridSize(count: number): { width: number; height: number } {
-  const rows = Math.max(1, Math.ceil(count / 2));
-  // A camera alone gets the whole width.
-  const tile = count === 1 ? GRID.tile * 2 : GRID.tile;
-  return { width: GRID.width, height: rows * tile + (rows - 1) * GRID.gap };
-}
-
-/** The cameras of the chat at the side of the film. */
-export function drawCameras(context: Context, faces: readonly Face[]): void {
-  const size = gridSize(faces.length);
-  context.textBaseline = 'middle';
-  context.fillStyle = NOCHE;
-  context.fillRect(0, 0, size.width, size.height);
-  for (const [index, box] of grid(faces.length, { x: 0, y: 0, ...size }, GRID.gap).entries()) {
-    const face = faces[index];
-    if (face) tile(context, face, box, 26);
-  }
-}
-
 export function draw(context: Context, picture: Picture): void {
   context.textBaseline = 'middle';
   context.fillStyle = NOCHE;

@@ -8,10 +8,82 @@
     <script type="module" src="./main.ts"></script>
   </head>
   <body class="op popup">
-    <h1 class="only-read">OpenParty</h1>
-    <img src="/logo.svg" alt="" height="30" />
-    <p id="site"></p>
-    <button type="button" id="start" disabled class="main" data-i18n="popupStart"></button>
-    <button type="button" id="join" disabled data-i18n="popupJoin"></button>
+    <header>
+      <h1><svg width="28" height="28" viewBox="0 0 256 256" aria-hidden="true"><path fill="#BFE1F6" d="M52 30H204A34 34 0 0 1 238 64V178A6 6 0 0 1 232 184H214V134A38 38 0 0 0 138 134V184H118V166A38 38 0 0 0 42 166V184H24A6 6 0 0 1 18 178V64A34 34 0 0 1 52 30Z"/><path fill="#E8CFA6" d="M52 166A28 28 0 0 1 108 166V220A6 6 0 0 1 102 226H58A6 6 0 0 1 52 220Z"/><path fill="#C6A6FF" d="M148 134A28 28 0 0 1 204 134V220A6 6 0 0 1 198 226H154A6 6 0 0 1 148 220Z"/></svg>OpenParty</h1>
+    </header>
+    <p id="notice" class="alert" role="alert" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span></span></p>
+
+    <!-- No party: src/ui/popup-start.ts -->
+    <main id="start-view" class="steps" hidden>
+      <div id="saved" class="steps" hidden>
+        <div>
+          <h2 data-i18n="savedTitle"></h2>
+          <p id="saved-text"></p>
+        </div>
+        <button type="button" id="resume" class="main" data-i18n="resume"></button>
+        <button type="button" id="forget" class="plain" data-i18n="forget"></button>
+      </div>
+      <div id="fresh" class="steps">
+        <p id="site" hidden></p>
+        <form id="setup" novalidate>
+          <div class="field">
+            <label for="nickname" data-i18n="nickname"></label>
+            <input id="nickname" required maxlength="32" autocomplete="off" />
+          </div>
+          <div id="start-here" class="field" hidden>
+            <button type="submit" id="start" class="main" aria-describedby="site-only" data-i18n="popupStart"></button>
+            <p id="site-only" class="hint"></p>
+          </div>
+        </form>
+        <p id="or-join" class="or" data-i18n="orJoin" hidden></p>
+        <form id="join-form" class="field" novalidate>
+          <label for="code" data-i18n="inviteCode"></label>
+          <div class="inline">
+            <input id="code" spellcheck="false" autocomplete="off" aria-describedby="code-notice" />
+            <button type="submit" id="join" data-i18n="join"></button>
+          </div>
+          <p id="code-notice" class="alert" role="alert" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span></span></p>
+        </form>
+        <div>
+          <button type="button" id="start-manual" class="plain" aria-describedby="manual-hint" data-i18n="startManual" hidden></button>
+          <details class="foot">
+            <summary data-i18n="privacyTitle"></summary>
+            <p class="hint" data-i18n="privacyText"></p>
+            <p id="manual-hint" class="hint" data-i18n="manualHint"></p>
+          </details>
+        </div>
+      </div>
+    </main>
+
+    <!-- During a party: src/ui/popup-party.ts -->
+    <main id="party-view" class="steps" hidden>
+      <div>
+        <!-- Lit like a screen while it asks for a video. -->
+        <div id="now">
+          <h2 id="status" tabindex="-1" aria-live="polite"></h2>
+          <p id="status-detail"></p>
+          <p id="watching"></p>
+          <button type="button" id="open-video" hidden></button>
+          <button type="button" id="use-tab" hidden></button>
+        </div>
+        <ul id="people" class="names"></ul>
+      </div>
+      <p id="access-hint" class="hint" hidden></p>
+      <div id="reply" class="field" hidden>
+        <label for="reply-code" data-i18n="replyLabel"></label>
+        <textarea id="reply-code" rows="3" readonly></textarea>
+        <button type="button" id="reply-copy" data-i18n="copyCode"></button>
+      </div>
+      <div class="pair">
+        <button type="button" id="mic" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span data-i18n="microphone"></span></button>
+        <button type="button" id="camera" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="3"/><path d="M15 11l6-4v10l-6-4"/></svg><span data-i18n="camera"></span></button>
+      </div>
+      <button type="button" id="retry" class="main" data-i18n="retry" hidden></button>
+      <button type="button" id="show-tab" class="main" data-i18n="goToVideo" hidden></button>
+      <div class="pair">
+        <button type="button" id="invite-copy" data-i18n="copyInvite"></button>
+        <button type="button" id="leave"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/></svg><span></span></button>
+      </div>
+    </main>
   </body>
 </html>

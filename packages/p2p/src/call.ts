@@ -60,6 +60,7 @@ export function encodingFor(step: number, viewers: number, lines: number) {
 }
 
 const toCallError = (error: unknown): CallError => {
+  if (error instanceof CallError) return error;
   const name = error instanceof DOMException ? error.name : '';
   if (name === 'NotAllowedError' || name === 'SecurityError') return new CallError('permission');
   if (name === 'NotFoundError' || name === 'OverconstrainedError')
@@ -67,8 +68,21 @@ const toCallError = (error: unknown): CallError => {
   return new CallError('failed');
 };
 
-const stop = (stream: MediaStream | undefined) => {
-  for (const track of stream?.getTracks() ?? []) track.stop();
+/** Where the microphone and camera come from. Some browsers need another page to open them. */
+export interface CaptureSource {
+  open(constraints: MediaStreamConstraints): Promise<MediaStream>;
+  mute(stream: MediaStream, muted: boolean): void;
+  close(stream: MediaStream): void;
+}
+
+export const ownCapture: CaptureSource = {
+  open: (constraints) => navigator.mediaDevices.getUserMedia(constraints),
+  mute: (stream, muted) => {
+    for (const track of stream.getAudioTracks()) track.enabled = !muted;
+  },
+  close: (stream) => {
+    for (const track of stream.getTracks()) track.stop();
+  },
 };
 
 /** Voice and video. Media goes only to members who have joined the call. */
@@ -81,6 +95,8 @@ export class Call extends Emitter<CallEvents> {
   #inCall = false;
   #muted = false;
   #busy = false;
+  /** Changes on leaving, so a device that opens after it is closed again. */
+  #visit = 0;
   #captureHeight = 0;
   #shared = new Map<PeerId, Set<MediaStream>>();
   #quality = new Map<PeerId, { step: number; good: number }>();
@@ -89,7 +105,10 @@ export class Call extends Emitter<CallEvents> {
   #stopPartyEvents: () => void;
   #timer: ReturnType<typeof setInterval>;
 
-  constructor(private readonly party: Party) {
+  constructor(
+    private readonly party: Party,
+    private readonly source: CaptureSource = ownCapture,
+  ) {
     super();
     this.#transport = party.transport;
     this.#listen();
@@ -112,20 +131,24 @@ export class Call extends Emitter<CallEvents> {
 
   async join(deviceId?: string): Promise<void> {
     if (this.#inCall) return;
+    const visit = this.#visit;
     await this.#exclusive(async () => {
-      this.microphone = await this.#openMicrophone(deviceId);
+      const microphone = await this.#openMicrophone(deviceId);
+      if (visit !== this.#visit) return this.#stop(microphone);
+      this.microphone = microphone;
       this.#muted = false;
       this.#inCall = true;
     });
-    this.#announce();
+    if (this.#inCall) this.#announce();
   }
 
   leave(): void {
+    this.#visit += 1;
     if (!this.#inCall) return;
     this.#inCall = false;
     this.#unshareAll();
-    stop(this.microphone);
-    stop(this.camera);
+    this.#stop(this.microphone);
+    this.#stop(this.camera);
     this.microphone = undefined;
     this.camera = undefined;
     this.#announce();
@@ -134,7 +157,7 @@ export class Call extends Emitter<CallEvents> {
   setMuted(muted: boolean): void {
     if (!this.#inCall || this.#muted === muted) return;
     this.#muted = muted;
-    for (const track of this.microphone?.getAudioTracks() ?? []) track.enabled = !muted;
+    if (this.microphone) this.source.mute(this.microphone, muted);
     this.#announce();
   }
 
@@ -144,11 +167,12 @@ export class Call extends Emitter<CallEvents> {
       const camera = this.camera;
       this.camera = undefined;
       if (camera) this.#unshare(camera);
-      stop(camera);
+      this.#stop(camera);
       this.#announce();
       return;
     }
     if (this.camera) return;
+    const visit = this.#visit;
     await this.#exclusive(async () => {
       const size = captureSize(this.#others());
       this.#captureHeight = size.height.ideal;
@@ -156,8 +180,8 @@ export class Call extends Emitter<CallEvents> {
         video: { ...size, ...(deviceId ? { deviceId: { exact: deviceId } } : {}) },
       });
       // The person may have left the call while the browser was asking for permission.
-      if (!this.#inCall) {
-        stop(camera);
+      if (visit !== this.#visit) {
+        this.#stop(camera);
         return;
       }
       this.camera = camera;
@@ -167,20 +191,23 @@ export class Call extends Emitter<CallEvents> {
     this.#announce();
   }
 
-  async switchMicrophone(deviceId: string): Promise<void> {
+  /** Without a device, the browser picks one. */
+  async switchMicrophone(deviceId?: string): Promise<void> {
     if (!this.#inCall) return;
+    const visit = this.#visit;
     await this.#exclusive(async () => {
       const next = await this.#openMicrophone(deviceId);
+      if (visit !== this.#visit) return this.#stop(next);
       const old = this.microphone;
       if (old) this.#unshare(old);
-      stop(old);
-      for (const track of next.getAudioTracks()) track.enabled = !this.#muted;
+      this.#stop(old);
+      this.source.mute(next, this.#muted);
       this.microphone = next;
     });
     this.#announce();
   }
 
-  async switchCamera(deviceId: string): Promise<void> {
+  async switchCamera(deviceId?: string): Promise<void> {
     if (!this.camera) return;
     await this.setCamera(false);
     await this.setCamera(true, deviceId);
@@ -229,10 +256,14 @@ export class Call extends Emitter<CallEvents> {
 
   async #request(constraints: MediaStreamConstraints): Promise<MediaStream> {
     try {
-      return await navigator.mediaDevices.getUserMedia(constraints);
+      return await this.source.open(constraints);
     } catch (error) {
       throw toCallError(error);
     }
+  }
+
+  #stop(stream: MediaStream | undefined): void {
+    if (stream) this.source.close(stream);
   }
 
   async #exclusive(task: () => Promise<void>): Promise<void> {

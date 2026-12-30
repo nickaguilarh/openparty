@@ -1,6 +1,6 @@
 import { RISE_MS } from '../messages.ts';
 import { h } from '../ui/dom.ts';
-import { draw, drawCameras, type Face, gridSize, HEIGHT, type Picture, WIDTH } from './frame.ts';
+import { draw, type Face, HEIGHT, type Picture, WIDTH } from './frame.ts';
 
 const FRAME_MS = 50;
 /** For a picture that only has to be ready for the click that floats it. */
@@ -21,16 +21,14 @@ export interface VideoFloatView {
   people: VideoFloatPerson[];
   /** Stays for as long as it is true. */
   notice: string | undefined;
-  /** Whose cameras are on screen, in the order of their places. */
-  shown: readonly string[];
   /** Shown for a while after it arrives. */
   message: { key: string; name: string; color: string; text: string } | undefined;
   micOff: string | undefined;
 }
 
 /**
- * The floating view for browsers without Document Picture-in-Picture, such as Safari. Only a
- * video can float there, so the party is drawn on a canvas and the canvas is played as one.
+ * Picture in Picture: your friends in a small window above everything. From inside a page only a
+ * video can float, so the party is drawn on a canvas and the canvas is played as one.
  */
 export class VideoFloat {
   static readonly supported =
@@ -40,8 +38,6 @@ export class VideoFloat {
 
   // Never put in the page: a canvas on screen is only captured while the window is painted.
   readonly #canvas = h('canvas', { width: WIDTH, height: HEIGHT });
-  /** Only the cameras, for the chat at the side of the film. */
-  readonly #grid = h('canvas', gridSize(0));
   /** Videos must be in the page to play, but need not be seen. */
   readonly #home = h('div', { ariaHidden: 'true' });
   readonly #cameras = new Map<string, HTMLVideoElement>();
@@ -55,23 +51,14 @@ export class VideoFloat {
   #lastReaction = new Set<string>();
   #stopClock: (() => void) | undefined;
   #closed = false;
-  /** Someone else is showing our picture, so it must keep being drawn. */
-  #shared = false;
-  /** The picture we lent floats now. */
-  #lentFloating = false;
-  #drawnAt = Number.NEGATIVE_INFINITY;
-  #gridEmpty = false;
+  #paintedAt = Number.NEGATIVE_INFINITY;
 
-  /** `ownWindow` is false where this window floats something else, and only lends the picture. */
-  constructor(
-    private readonly onOpen: () => void,
-    private readonly ownWindow = true,
-  ) {
+  constructor(private readonly onFloating: (floating: boolean) => void) {
     this.#home.style.cssText =
       'position:fixed;left:0;bottom:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
   }
 
-  get #floating(): boolean {
+  get floating(): boolean {
     return this.#video !== undefined && document.pictureInPictureElement === this.#video;
   }
 
@@ -82,37 +69,13 @@ export class VideoFloat {
     if (key && key !== this.#message?.key) this.#message = { key, at: performance.now() };
     this.#collect(view);
     // The video has to be ready before the click, so it is made as soon as there is a party.
-    if (this.ownWindow && !this.#video) this.#prepare();
-    else if (this.ownWindow && !this.#stopClock) this.#paint();
-  }
-
-  /** Lends the picture and the cameras, and keeps drawing them until `unshare`. */
-  share(): MediaStream[] {
-    this.#shared = true;
-    this.#gridEmpty = false;
-    this.#mount();
-    this.#startClock();
-    this.#paint();
-    const streams = [this.#canvas.captureStream(), this.#grid.captureStream()];
-    // The stream only carries frames drawn after someone started listening.
-    for (const delay of [0, 100, 500]) setTimeout(() => this.#paint(), delay);
-    return streams;
-  }
-
-  unshare(): void {
-    this.#shared = false;
-    this.#lentFloating = false;
-    if (!this.#floating) this.#rest();
-  }
-
-  setLentFloating(on: boolean): void {
-    this.#lentFloating = on;
-    this.#paint();
+    if (!this.#video) this.#prepare();
+    else if (performance.now() - this.#paintedAt >= IDLE_FRAME_MS) this.#paint();
   }
 
   /** Must be called from a click. */
   async toggle(): Promise<void> {
-    if (this.#floating) {
+    if (this.floating) {
       await document.exitPictureInPicture();
       return;
     }
@@ -128,7 +91,7 @@ export class VideoFloat {
 
   close(): void {
     this.#closed = true;
-    if (this.#floating) void document.exitPictureInPicture().catch(() => {});
+    if (this.floating) void document.exitPictureInPicture().catch(() => {});
     this.#rest();
     const stream = this.#video?.srcObject;
     if (stream instanceof MediaStream) for (const track of stream.getTracks()) track.stop();
@@ -147,10 +110,11 @@ export class VideoFloat {
     video.addEventListener('enterpictureinpicture', () => {
       this.#startClock();
       this.#paint();
-      this.onOpen();
+      this.onFloating(true);
     });
     video.addEventListener('leavepictureinpicture', () => {
-      if (!this.#shared) this.#rest();
+      this.#rest();
+      this.onFloating(false);
     });
     // The small window has a pause button, and a paused picture would be a frozen party.
     video.addEventListener('pause', () => {
@@ -180,7 +144,7 @@ export class VideoFloat {
 
   #startClock(): void {
     this.#stopClock?.();
-    const tick = () => this.#paint(false);
+    const tick = () => this.#paint();
     const worker = new Worker(new URL('./clock.worker.ts', import.meta.url), { type: 'module' });
     let timer: ReturnType<typeof setInterval> | undefined;
     worker.onmessage = tick;
@@ -201,35 +165,15 @@ export class VideoFloat {
     for (const id of [...this.#cameras.keys()]) this.#release(id);
   }
 
-  /** Each picture drawn is also compressed, so only what someone sees is drawn at full speed. */
-  #paint(now = true): void {
+  #paint(): void {
     const view = this.#view;
     if (!view || this.#closed) return;
-    const seen = this.#floating || this.#lentFloating;
-    const due = now || seen || performance.now() - this.#drawnAt >= IDLE_FRAME_MS;
-    const grid = this.#shared && !(this.#gridEmpty && view.shown.length === 0);
-    if (!due && !grid) return;
-    const { picture, faces } = this.#picture(view);
-    if (due) this.#drawPicture(picture);
-    if (grid) this.#drawGrid(view.shown.flatMap((id) => faces.get(id) ?? []));
-  }
-
-  #drawPicture(picture: Picture): void {
-    this.#drawnAt = performance.now();
     // Safari reports a change to a whole canvas only once until the window is painted again, so
     // a hidden window would send one frame and stop. Setting the size starts over.
     this.#canvas.width = WIDTH;
     const context = this.#canvas.getContext('2d');
-    if (context) draw(context, picture);
-  }
-
-  #drawGrid(cameras: Face[]): void {
-    this.#gridEmpty = cameras.length === 0;
-    const { width, height } = gridSize(cameras.length);
-    this.#grid.width = width;
-    this.#grid.height = height;
-    const grid = this.#grid.getContext('2d');
-    if (grid) drawCameras(grid, cameras);
+    this.#paintedAt = performance.now();
+    if (context) draw(context, this.#picture(view));
   }
 
   /** Each new reaction starts floating, even while an older one is still on its way. */
@@ -246,18 +190,16 @@ export class VideoFloat {
     this.#lastReaction = current;
   }
 
-  #picture(view: VideoFloatView): { picture: Picture; faces: Map<string, Face> } {
+  #picture(view: VideoFloatView): Picture {
     const ids = new Set(view.people.filter((person) => person.camera).map((person) => person.id));
     for (const id of [...this.#cameras.keys()]) if (!ids.has(id)) this.#release(id);
-    const faces = new Map(
-      view.people.map(({ id, avatar, camera, reaction, ...face }): [string, Face] => [
-        id,
-        {
-          ...face,
-          avatar: avatar ? this.#avatar(avatar) : undefined,
-          camera: camera ? this.#camera(id, camera) : undefined,
-        },
-      ]),
+    const faces = view.people.map(
+      ({ id, avatar, camera, reaction: _, ...face }): Face => ({
+        ...face,
+        avatar: avatar ? this.#avatar(avatar) : undefined,
+        // Playing them only pays off while someone looks.
+        camera: camera && this.floating ? this.#camera(id, camera) : undefined,
+      }),
     );
     const recent = this.#message && performance.now() - this.#message.at < MESSAGE_MS;
     const caption = view.notice ? { text: view.notice } : recent ? view.message : undefined;
@@ -271,8 +213,7 @@ export class VideoFloat {
         lane: (index + this.#sent) % 3,
       }))
       .filter(({ progress }) => progress < 1);
-    const picture = { faces: [...faces.values()], caption, micOff: view.micOff, rising };
-    return { picture, faces };
+    return { faces, caption, micOff: view.micOff, rising };
   }
 
   #camera(id: string, stream: MediaStream): HTMLVideoElement {

@@ -243,6 +243,26 @@ describe('host leaving', () => {
     expect(b.target?.playback.positionMs).toBe(70_000);
   });
 
+  it('follows the new host when it noticed first that the old one left', async () => {
+    const { b, c } = await trio();
+    // The host's computer goes silent, and each guest finds out in their own time.
+    network.get('a').links.clear();
+    const notice = (id: PeerId) => {
+      network.get(id).links.delete('a');
+      network.get(id).fire('leave', 'a');
+    };
+    notice('b');
+    await settle();
+    expect(b.isHost).toBe(true);
+    expect(c.hostId).toBe('a');
+    notice('c');
+    await settle();
+    expect(c.hostId).toBe('b');
+    c.setPlayback(playing(70_000));
+    await settle(100);
+    expect(b.target?.playback.positionMs).toBe(70_000);
+  });
+
   it('keeps the original host after a short disconnection between two people', async () => {
     const a = party('a');
     const b = party('b', 'a');

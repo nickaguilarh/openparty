@@ -1,6 +1,9 @@
 import {
   Call,
+  type CaptureSource,
   createIdentity,
+  exportIdentity,
+  importIdentity,
   ManualTransport,
   Party,
   RelayTransport,
@@ -18,20 +21,32 @@ import {
   turnSchema,
 } from '@openparty/protocol';
 import { isSameVideo, parseWebUrl, siteFor } from '../adapters/registry.ts';
-import type { MessageKey } from '../i18n.ts';
 import type { FromPlayer } from '../messages.ts';
-import { loadSettings, type Settings, toNetworkConfig } from '../settings.ts';
+import { type Settings, toNetworkConfig } from '../settings.ts';
 import { Retries } from './retries.ts';
 import { VideoTab } from './video-tab.ts';
 
 type Identity = Awaited<ReturnType<typeof createIdentity>>;
-export type EndReason = 'removed' | 'version' | 'full' | 'left';
 
 export interface ControllerEvents {
   onChange: () => void;
   onReaction: (reaction: { from: string; emoji: Reaction }) => void;
   onProblem: (problem: TransportProblem) => void;
-  onEnded: (reason: EndReason) => void;
+  /** The host ended it for us. Nothing has been closed yet. */
+  onEnded: (reason: 'removed' | 'version' | 'full') => void;
+  /** What joining again would need. `identity` is set while the invite names us as the host. */
+  onInvite: (invite: string, identity: string | undefined) => void;
+}
+
+/** What the controller needs from around it. */
+export interface Surroundings extends ControllerEvents {
+  profile: Profile;
+  settings: Settings;
+  /** The settings as they are now. */
+  loadSettings: () => Promise<Settings>;
+  /** Moves the video tab, only if we may use that site. */
+  follow: (url: URL) => Promise<unknown>;
+  capture: CaptureSource;
 }
 
 /** Joins the party, the call and the video tab together. */
@@ -39,6 +54,7 @@ export class Controller {
   party!: Party;
   call!: Call;
   readonly tab: VideoTab;
+  private settings: Settings;
   invite: string | undefined;
   blocked = false;
   driftMs = 0;
@@ -59,6 +75,7 @@ export class Controller {
     gaveUp: () => this.events.onProblem('connect-failed'),
     note: (text) => this.#note(text),
   });
+  hasTab = false;
   /** What the video tab shows now. */
   page: { url: string; title: string } | undefined;
 
@@ -70,9 +87,9 @@ export class Controller {
 
   private constructor(
     readonly mode: 'relay' | 'manual',
-    private settings: Settings,
-    private readonly events: ControllerEvents,
+    private readonly events: Surroundings,
   ) {
+    this.settings = events.settings;
     this.tab = new VideoTab({
       onPage: (page) => this.#onPage(page),
       onMessage: (message) => this.#onPlayer(message),
@@ -82,63 +99,61 @@ export class Controller {
         if (active && this.party.isHost && !this.party.target) this.tab.send({ type: 'lead' });
         this.#pushTarget();
       },
-      onClosed: () => {
-        this.page = undefined;
-        this.#playerActive = false;
-        this.party.setPresence('no-video');
-        this.events.onChange();
-      },
     });
   }
 
-  static async hostWithRelays(profile: Profile, events: ControllerEvents): Promise<Controller> {
-    const controller = new Controller('relay', await loadSettings(), events);
+  static async hostWithRelays(events: Surroundings): Promise<Controller> {
+    const controller = new Controller('relay', events);
     const identity = await createIdentity();
     controller.#identity = identity;
     const room = { room: randomToken(), password: randomToken() };
     const { shareTurn, turn } = controller.settings;
     if (shareTurn) controller.#turn = turnSchema.safeParse(turn).data;
     await controller.#setInvite({ kind: 'relay', ...room, hostId: identity.userId });
-    controller.#start(controller.#relayTransport(room), profile);
+    controller.#start(controller.#relayTransport(room));
     return controller;
   }
 
+  /**
+   * With the `identity` that the invite names as the host, takes that place again. Only for
+   * someone who was alone: otherwise another person is the host by now.
+   */
   static async joinWithRelays(
     invite: RelayInvite,
-    profile: Profile,
-    events: ControllerEvents,
+    events: Surroundings,
+    identity?: string,
   ): Promise<Controller> {
-    const controller = new Controller('relay', await loadSettings(), events);
-    controller.#identity = await createIdentity();
+    const controller = new Controller('relay', events);
+    const own = identity === undefined ? undefined : await importIdentity(identity);
+    const hosting = own?.userId === invite.hostId;
+    controller.#identity = own && hosting ? own : await createIdentity();
     controller.#turn = invite.turn;
     await controller.#setInvite(invite);
-    controller.#start(controller.#relayTransport(invite), profile, invite.hostId);
+    controller.#start(controller.#relayTransport(invite), hosting ? undefined : invite.hostId);
     return controller;
   }
 
-  static async hostWithCodes(profile: Profile, events: ControllerEvents): Promise<Controller> {
-    const controller = new Controller('manual', await loadSettings(), events);
-    controller.#start(new ManualTransport(toNetworkConfig(controller.settings)), profile);
+  static hostWithCodes(events: Surroundings): Controller {
+    const controller = new Controller('manual', events);
+    controller.#start(new ManualTransport(toNetworkConfig(controller.settings)));
     return controller;
   }
 
   /** Returns the reply code to send back to the host. */
   static async joinWithCode(
     code: string,
-    profile: Profile,
-    events: ControllerEvents,
+    events: Surroundings,
   ): Promise<{ controller: Controller; reply: string }> {
     const offer = await decodeInvite(code);
     if (offer?.kind !== 'offer') throw new Error('invalid-code');
-    const controller = new Controller('manual', await loadSettings(), events);
+    const controller = new Controller('manual', events);
     const transport = new ManualTransport(toNetworkConfig(controller.settings));
     try {
       const reply = await encodeInvite(await transport.acceptOffer(offer));
-      controller.#start(transport, profile, offer.from);
+      controller.#start(transport, offer.from);
       return { controller, reply };
     } catch (error) {
       await transport.close();
-      controller.tab.close();
       throw error;
     }
   }
@@ -153,6 +168,21 @@ export class Controller {
     await this.#manual().acceptAnswer(answer);
   }
 
+  /** A host who came in with an invite, or closed the tab, has no video to share. */
+  get needsTab(): boolean {
+    return this.party.isHost && (!this.hasTab || !this.party.video);
+  }
+
+  /** What a host in need of a video could share: the page of our tab. */
+  get offer(): URL | undefined {
+    const url = this.needsTab && this.hasTab ? parseWebUrl(this.page?.url) : undefined;
+    return url && siteFor(url).getVideoId(url) ? url : undefined;
+  }
+
+  sharePage(): void {
+    if (this.page && this.offer) this.#share(this.page);
+  }
+
   /** The shared video, when our tab is showing something else. */
   get missingVideo(): { url: URL; title: string } | undefined {
     const video = this.party.video;
@@ -161,14 +191,11 @@ export class Controller {
     return url && { url, title: video.title };
   }
 
-  /** A host who came in with an invite, or closed the tab, has no video to share. */
-  get needsTab(): boolean {
-    return this.party.isHost && this.tab.tabId === undefined;
-  }
-
-  async openSharedVideo(): Promise<void> {
-    const missing = this.missingVideo;
-    if (missing) await this.tab.open(missing.url);
+  /** The tab was closed, or shows a page we cannot use. */
+  losePage(): void {
+    this.page = undefined;
+    this.party.setPresence('no-video');
+    this.events.onChange();
   }
 
   /** `true` while someone speaks and the film should be quieter. */
@@ -184,15 +211,16 @@ export class Controller {
   async leave(): Promise<void> {
     this.retries.stop();
     this.call.close();
-    this.tab.close();
+    this.tab.end();
     await this.party.leave();
   }
 
-  #start(transport: Transport, profile: Profile, hostId?: string): void {
+  #start(transport: Transport, hostId?: string): void {
+    const { profile, capture } = this.events;
     this.#watch(transport);
     this.party = new Party({ transport, profile, ...(hostId ? { hostId } : {}) });
     this.#ready = this.party.ready;
-    this.call = new Call(this.party);
+    this.call = new Call(this.party, capture);
     this.call.on('change', this.events.onChange);
     this.party.on('chat', this.events.onChange);
     this.party.on('reaction', this.events.onReaction);
@@ -216,10 +244,7 @@ export class Controller {
       this.#pushTarget();
       this.events.onChange();
     });
-    this.party.on('ended', (reason) => {
-      void this.leave();
-      this.events.onEnded(reason);
-    });
+    this.party.on('ended', this.events.onEnded);
     this.party.on('rekey', (room) => void this.#changeRoom(room));
     const how = this.mode === 'relay' ? '' : ' with codes';
     this.network = this.#network();
@@ -245,7 +270,7 @@ export class Controller {
   async #reconnect(): Promise<void> {
     if (!this.#room) return;
     const room = this.#room;
-    this.settings = await loadSettings();
+    this.settings = await this.events.loadSettings();
     this.network = this.#network();
     this.#note(this.network);
     await this.party.reconnect(() => {
@@ -287,6 +312,11 @@ export class Controller {
 
   async #setInvite(invite: RelayInvite): Promise<void> {
     this.invite = await encodeInvite({ ...invite, ...(this.#turn ? { turn: this.#turn } : {}) });
+    const ours = this.#identity?.userId === invite.hostId;
+    this.events.onInvite(
+      this.invite,
+      ours ? exportIdentity(this.#identity as Identity) : undefined,
+    );
   }
 
   async #changeRoom(room: { room: string; password: string }): Promise<void> {
@@ -304,31 +334,50 @@ export class Controller {
     const changed = !isSameVideo(page.url, this.page?.url);
     this.page = page;
     if (this.party.isHost && siteFor(url).getVideoId(url)) {
-      const video = { url: siteFor(url).shareUrl(url), title: page.title.slice(0, 300) };
-      const shared = this.party.video;
-      if (video.url !== shared?.url || video.title !== shared.title) this.party.setVideo(video);
+      this.#share(page);
       if (changed) this.tab.send({ type: 'lead' });
     }
+    void this.#followVideo();
     this.#pushTarget();
     this.events.onChange();
   }
 
-  /** Moves a guest to the next episode, but only within a site they already allowed. */
+  #share(page: { url: string; title: string }): void {
+    const url = parseWebUrl(page.url);
+    if (!url) return;
+    const video = { url: siteFor(url).shareUrl(url), title: page.title.slice(0, 300) };
+    const shared = this.party.video;
+    if (video.url === shared?.url && video.title === shared.title) return;
+    this.party.setVideo(video);
+    if (!this.party.target) this.tab.send({ type: 'lead' });
+  }
+
+  /**
+   * Moves a guest to the next episode, but only within a site they already allowed. Never away
+   * from the page where they joined: that one they open themselves.
+   */
   async #followVideo(): Promise<void> {
     const missing = this.missingVideo;
     const current = parseWebUrl(this.page?.url);
-    if (!missing || !current || siteFor(current) !== siteFor(missing.url)) return;
-    if (this.#followed === missing.url.href || !(await VideoTab.hasAccess(missing.url))) return;
+    if (isSameVideo(this.party.video?.url, this.page?.url)) this.#watched = true;
+    if (!this.#watched || !missing || !current || siteFor(current) !== siteFor(missing.url)) return;
+    if (this.#followed === missing.url.href) return;
     this.#followed = missing.url.href;
-    await this.tab.open(missing.url);
+    await this.events.follow(missing.url);
   }
   #followed: string | undefined;
+  #watched = false;
+
+  /** A guest's tab is not on the party's video, which may still be unknown. */
+  get #elsewhere(): boolean {
+    return !this.party.isHost && !isSameVideo(this.party.video?.url, this.page?.url);
+  }
 
   #onPlayer(message: Exclude<FromPlayer, { type: 'frame' }>): void {
     if (message.type === 'presence') {
-      this.party.setPresence(this.missingVideo ? 'no-video' : message.presence);
+      this.party.setPresence(this.#elsewhere ? 'no-video' : message.presence);
     }
-    if (message.type === 'local' && !this.missingVideo) {
+    if (message.type === 'local' && !this.#elsewhere) {
       this.party.setPlayback(message.playback);
     }
     if (message.type === 'blocked') this.blocked = message.blocked;
@@ -338,7 +387,7 @@ export class Controller {
 
   #pushTarget(): void {
     const { target } = this.party;
-    if (!this.#playerActive || !target || this.missingVideo) return;
+    if (!this.#playerActive || !target || this.#elsewhere) return;
     this.tab.send({
       type: 'target',
       canControl: this.party.canControl,
@@ -351,10 +400,3 @@ export class Controller {
     });
   }
 }
-
-export const problemText: Record<TransportProblem, MessageKey> = {
-  'relay-failed': 'problemRelay',
-  'connect-failed': 'problemConnect',
-  'room-full': 'problemFull',
-  'wrong-password': 'problemPassword',
-};

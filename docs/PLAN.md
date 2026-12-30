@@ -46,13 +46,18 @@ Confirmed scope:
     docs/PLAN.md                    this plan
     packages/protocol/src/          messages.ts, invite.ts, clock.ts
     packages/p2p/src/               transport.ts, relays.ts, manual.ts, host.ts, call.ts
-    apps/extension/entrypoints/     background.ts, popup/, party/ (party window),
-                                    content.ts, page-bridge.ts
+    apps/extension/entrypoints/     background.ts, offscreen/ (holds the party), popup/,
+                                    sidebar/ (the party over the video), reactions/, allow/,
+                                    player.ts, netflix-bridge.ts
+    apps/extension/src/messages.ts  what the interface, the video tab and the party say
+    apps/extension/src/requests.ts  what the background does for them
+    apps/extension/src/background/  one party at a time: tabs, scripts, storage, permissions
+    apps/extension/src/party/       the party itself, behind service.ts
     apps/extension/src/profile/     store.ts, avatar.ts
     apps/extension/src/sync/        engine.ts
     apps/extension/src/adapters/    types.ts, registry.ts, generic/, youtube/,
                                     netflix/, disney/, prime/, crunchyroll/
-    apps/extension/src/ui/          sidebar in a Shadow DOM
+    apps/extension/src/ui/          parts of the sidebar and the popup
     apps/extension/public/_locales/ en, es
     apps/join-page/                 one static page for invite links
     tests/e2e/                      Playwright tests, local video page, local relay
@@ -76,11 +81,24 @@ invite becomes the host: after 15 s in the room (with a relay reachable) without
 one. Such a restarted party has term 0, or 1 once someone follows it, and gives way to a host
 that was there all along; between two restarted ones the higher term wins, then the lower ID.
 
-**Where it runs.** A small extension window, the *party window*, owns the WebRTC
-connections, call and participant list in both browsers. The background worker only
-routes messages between it and the video tab. Closing it leaves the party, after a
-warning. This avoids passing video between extension contexts, which is not possible,
-and does not depend on background pages staying alive.
+**Where it runs.** A hidden extension page, the *offscreen document*, owns the WebRTC
+connections, call, chat and participant list, in Chrome 116 and Safari 27.3 or later. It
+outlives the pages of the video tab, so a reload or the next episode does not end the party.
+Nothing opens in another window: the party is shown in a frame at the side of the video, and
+in the toolbar popup.
+- The offscreen document can only send messages, so the background does the rest for it. The
+  browser stops the background when idle; it reads the party from `storage.session` each time.
+- Only our own pages, and the script in the party's tab, may connect. The script never gets
+  the invite.
+- `storage.session` keeps the invite in memory to come back: if the hidden page stops by
+  accident the party restarts by itself, except with manual codes, which work once.
+- Closing the tab stops the camera and microphone at once and leaves after 30 s, unless the
+  video is opened again. The popup then offers the way back. Leaving on purpose forgets it.
+- The call also ends after 20 s without the frame on the page, because the frame is what
+  shows that the camera is on. A reload takes a few seconds.
+- Chrome: the frame asks for the camera, the hidden page opens it, and the frame shows the
+  same streams. Safari: only the frame can open it, so streams cross between both over a
+  WebRTC connection inside the computer, and are opened again after a reload.
 
 **Video calls.** Off by default; joining a party never turns on a camera or microphone.
 - Controls: camera, microphone, device choice, push-to-talk, mute a person locally,
@@ -89,9 +107,9 @@ and does not depend on background pages staying alive.
   with up to three people in the call and 360p with more, and drops in
   quality, then to voice only, when the connection is weak. Playback sync has priority.
 - Echo cancellation and noise suppression are on. The film's volume lowers while
-  someone speaks (can be disabled), and the window recommends headphones.
-- Tiles live in the party window. In Chrome they can float above a full-screen video
-  with Document Picture-in-Picture, if the trial confirms it; Safari uses the window.
+  someone speaks (can be disabled), and the settings recommend headphones.
+- Tiles live at the side of the video, and can float above everything in a Picture in Picture
+  video, which has no buttons of its own.
 - No recording. A visible indicator shows when the camera or microphone is on.
 
 **Profiles.** Nickname, avatar and color, stored in `storage.local` on that device only.
@@ -116,7 +134,7 @@ own URL, where that site could read it.
 `call`, `signal`, `ping`, `bye`.
 State is `{ paused, positionMs, rate, hostTimeMs, seq }`.
 
-**Permissions.** `activeTab`, `scripting`, `storage`, plus the current site's
+**Permissions.** `activeTab`, `scripting`, `storage`, `offscreen`, plus the current site's
 origin, requested on click. The browser asks for camera and microphone the first time
 someone joins a call. `*://*/*` is only *optional* in the manifest
 so that "other websites" works; the code never requests it whole.

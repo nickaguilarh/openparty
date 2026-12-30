@@ -6,15 +6,20 @@ Automated browsers cannot sign in to paid sites or answer Safari's prompts. Mark
 ## Safari first check (about 10 minutes)
 
 1. Run `npm run build:safari`, open the app, and enable the extension.
-2. Start a party on any page with a video. The party window must open and show your name.
+2. Start a party on any page with a video. The party must appear at the side
+   of the video with your name, and no window may open.
 3. Join from Chrome. Play, pause and seek from both sides.
 4. Join the call in both, turn on both cameras, and check that you see and hear each other.
 5. In Safari, press Picture in Picture. A floating video must show your friend large and you
    small. Send a message from Chrome: it must appear in the floating video.
-6. With it still open, cover the party window with a full-screen film for one minute. The
-   faces must keep moving, and camera changes and new messages must still appear.
+6. With it still open, use another tab for one minute. The faces must keep moving, and camera
+   changes and new messages must still appear.
 7. Close the floating video from its own button, then open it again.
-8. Leave the party window behind other windows for five minutes. The party must stay connected.
+8. Leave the browser behind other windows for five minutes. The party must stay connected.
+9. Reload the page during the call. Your friend must not see you leave, and your camera and
+   microphone must come back within a few seconds. Safari may ask for them again.
+10. Close the tab. The camera's light must go off at once. Click the OpenParty icon and go back.
+11. Quit the browser during a party. Your friend must see you leave within 20 seconds.
 
 ## Each site (about 5 minutes per browser)
 
@@ -30,12 +35,11 @@ Use two profiles or two people, each with their own account.
 
 ## Reactions and the chat over the video (about 3 minutes per browser)
 
-1. Send each reaction from the party window and from the chat over the video. They must float up
+1. Send each reaction from the chat over the video. They must float up
    the right side of the film on both sides, and the film's volume must not change. Send one more
    after a minute without any: Safari once closed the idle connection.
 2. Open the chat and press its Picture in Picture button. Your friends must float above the film,
-   and stay after closing the chat. In Safari, if nothing floats, the party window must come
-   forward.
+   and stay after closing the chat.
 3. Fold the chat with its arrow, then reload the page: it must stay folded. Open it again from
    its tab.
 4. With cameras on, their pictures must show at the top of the chat. With five or more, four
@@ -44,10 +48,11 @@ Use two profiles or two people, each with their own account.
    float up. The chat is hidden there. In Safari, also open the chat's Picture in Picture, go
    into full screen and back: the floating video must keep moving. While it floats, the chat
    may be hidden in full screen.
-6. Once a friend joins, the party window must minimize by itself. From the chat over the video,
-   turn the microphone and camera on and off, open the window again, and leave (two presses).
-7. In a browser that has not yet allowed the microphone, press it in the chat: the party window
-   must come forward with the question.
+6. From the chat, turn the microphone and camera on and off, open the settings, which must be
+   in the center of the page, and leave (two presses).
+7. In a browser that has not yet allowed the microphone, press it in the chat: the browser must
+   ask there. On a site that forbids it, the chat must offer to allow it in a tab.
+8. During a party, open the popup: people, microphone and camera must match the chat.
 
 ## Disney+ (about 5 minutes, two accounts)
 
@@ -57,13 +62,13 @@ Use two profiles or two people, each with their own account.
 
 ## Signal quality (about 2 minutes, between two networks)
 
-1. Signal bars must appear on your friend in the party window and under their figure in the chat.
-2. Press the bars in the window: delay and loss must show and change over time, and in a call
+1. Signal bars must appear on your friend in the chat.
+2. Press the bars: delay and loss must show and change over time, and in a call
    also the size of their video, or that their camera is off.
 
 ## Failed connections (about 3 minutes)
 
-1. Turn the network off and join with an invite. The window must show *Trying again* and the
+1. Turn the network off and join with an invite. The chat must show *Trying again* and the
    connection details, then give up after five retries.
 2. Repeat, turning the network back on during a retry: it must connect by itself.
 

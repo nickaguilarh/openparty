@@ -24,7 +24,7 @@ test('relay party: join, sync, chat and profiles', async ({ web, relay, person }
 
   const attack = '<img src=x onerror="document.title=1">';
   await ben.party.getByLabel('Write a message').fill(attack);
-  await ben.party.getByRole('button', { name: 'Send' }).click();
+  await ben.party.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(ana.party.locator('#chat')).toContainText(attack);
   await expect(ana.party.locator('#chat img')).toHaveCount(0);
 

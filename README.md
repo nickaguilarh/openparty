@@ -33,10 +33,13 @@ OpenParty. Safari forgets the unsigned permission each time it quits.
 
 ## Use
 
-1. Open a video, click the OpenParty icon and choose **Start a party here**.
-2. Choose a nickname and press **Start party**. A small party window opens; keep it open.
-3. Press **Copy invite** and send it privately.
-4. Friends click the icon, choose **Join a party** and paste the invite.
+1. Open a video, click the OpenParty icon, choose a nickname and press **Start a party here**.
+   The party appears at the side of the video.
+2. Press **Copy invite** and send it privately.
+3. Friends click the icon on any page, paste the invite, press **Join** and then open the video.
+
+Reloading the page keeps you in the party. If you close its tab, your camera stops at once and you
+leave after 30 seconds; click the icon to come back.
 
 **Manual codes** connect without public relays. You exchange two codes with each friend: they
 paste yours, and you paste their reply. Each code works once.
@@ -51,10 +54,9 @@ paste yours, and you paste their reply. Each code works once.
 - Some networks block direct connections. Playback and chat then go through the public relays,
   so the party stays in sync, but without camera or voice. A TURN server brings those back: add
   one under _Settings_, and your invites lend it to your friends. Manual codes use no relays.
-- Picture in Picture keeps your friends above the film, even in full screen. Chrome and other
-  browsers with Document Picture-in-Picture include microphone and camera buttons. Safari shows
-  your friends and the latest message in its video window, and the buttons stay in the party
-  window. Elsewhere the button does not appear.
+- Picture in Picture keeps your friends above the film, even in full screen, with the latest
+  message. Its buttons stay at the side of the video. Browsers without it do not show the button.
+- It needs Chrome 116 or Safari 27.3, or later.
 - Video calls send your camera to each person separately, which uses a lot of upload bandwidth.
   With up to three people in the call the camera runs at 720p, up to 1.5 Mbps each; with more, at 360p.
 - Custom players that are not standard web videos may not work.

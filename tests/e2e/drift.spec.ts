@@ -15,7 +15,7 @@ test('stays within 500 ms for ten minutes @long', async ({ web, person }) => {
   const end = Date.now() + MINUTES * 60_000;
   while (Date.now() < end) {
     samples.push(await driftMs(ana, ben));
-    await ana.party.waitForTimeout(1000);
+    await ana.video.waitForTimeout(1000);
   }
   samples.sort((a, b) => a - b);
   const at = (part: number) => Math.round(samples[Math.floor(samples.length * part)] ?? 0);
