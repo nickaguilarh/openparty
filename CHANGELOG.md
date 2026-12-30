@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/nickaguilarh/openparty/compare/v0.1.1...v0.2.0) (2026-12-30)
+
+
+### Features
+
+* keep parties in sync when browsers cannot connect ([5e00ab4](https://github.com/nickaguilarh/openparty/commit/5e00ab4faa6a525d516bfa66387a76df1eb6e608))
+
 ## [0.1.1](https://github.com/nickaguilarh/openparty/compare/v0.1.0...v0.1.1) (2026-12-29)
 
 
