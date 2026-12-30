@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/nickaguilarh/openparty/compare/v0.2.0...v0.2.1) (2026-12-30)
+
+
+### Miscellaneous Chores
+
+* release 0.2.1 ([4a333d0](https://github.com/nickaguilarh/openparty/commit/4a333d0819ef9e9731fc5b0d4eec5e3a8f45271c))
+
 ## [0.2.0](https://github.com/nickaguilarh/openparty/compare/v0.1.1...v0.2.0) (2026-12-30)
 
 
