@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.3.0](https://github.com/nickaguilarh/openparty/compare/v0.2.1...v0.3.0) (2026-12-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* needs Chrome 116 or Safari 27.3.
+
+### Features
+
+* dock the chat in a sidebar with cameras on top ([16c0d32](https://github.com/nickaguilarh/openparty/commit/16c0d321039f8ebd71a405073f1065b717eb9180))
+* finish the sidebar and its settings ([f6438fe](https://github.com/nickaguilarh/openparty/commit/f6438fee7fac8c263c74df74babe0f1cd1c4154f))
+* hold the party in the page of the video ([c8ced77](https://github.com/nickaguilarh/openparty/commit/c8ced774b541490244a8c002bcaf0b0e9fc92517))
+* remember the volume of each friend ([f2e11bb](https://github.com/nickaguilarh/openparty/commit/f2e11bbe8451cc57733f27bfe2df15f97f8154d7))
+* restart a party that everyone had left ([9fa11de](https://github.com/nickaguilarh/openparty/commit/9fa11def4c7de7fb849b3604d9bb7b7840bfbe7d))
+* send 720p video when few people are in the call ([ccf6a6d](https://github.com/nickaguilarh/openparty/commit/ccf6a6d81219cafdf0af7fdbdf0a4a7a0b6edf2e))
+* show the party in the toolbar popup ([b00eaff](https://github.com/nickaguilarh/openparty/commit/b00eafff3a73892cd4dd80a279b3773de7a3a5f9))
+
+
+### Bug Fixes
+
+* follow a new host that noticed first ([249861e](https://github.com/nickaguilarh/openparty/commit/249861e72e820da029cdd8fddbd3605bd231ed15))
+* keep the floating video alive when Safari hides the chat ([ed5bae6](https://github.com/nickaguilarh/openparty/commit/ed5bae6ff485e8f1408f18195d6a43e99045a439))
+* stop Disney+ from looking like a permanent ad ([063f812](https://github.com/nickaguilarh/openparty/commit/063f8124c4512ed5f14c994e95c8aad5d34c0152))
+
+
+### Performance Improvements
+
+* capture 720p only while the call is small ([e9b2d85](https://github.com/nickaguilarh/openparty/commit/e9b2d85b926d3f64db10f52e30755e7bad4cf7aa))
+* draw only the pictures that someone sees ([7fecc91](https://github.com/nickaguilarh/openparty/commit/7fecc91273ab73eb205aaa0fdf1af5f35624d283))
+
 ## [0.2.1](https://github.com/nickaguilarh/openparty/compare/v0.2.0...v0.2.1) (2026-12-30)
 
 
