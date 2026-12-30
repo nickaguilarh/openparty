@@ -1,6 +1,14 @@
 import { encodeMessage, type Message, type Profile } from '@openparty/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Call, nextQuality, Party, type PeerId, positionAt, Transport } from '../src/index.ts';
+import {
+  Call,
+  encodingFor,
+  nextQuality,
+  Party,
+  type PeerId,
+  positionAt,
+  Transport,
+} from '../src/index.ts';
 
 /** An in-memory network where any pair of peers can be connected or cut. */
 class Network {
@@ -295,9 +303,22 @@ describe('privacy', () => {
 describe('call quality', () => {
   it('drops quickly and recovers slowly', () => {
     expect(nextQuality(0, 0.2, 0)).toBe(1);
-    expect(nextQuality(3, 0.2, 0)).toBe(3);
+    expect(nextQuality(4, 0.2, 0)).toBe(4);
     expect(nextQuality(2, 0, 1)).toBe(2);
     expect(nextQuality(2, 0, 4)).toBe(1);
+  });
+
+  it('sends 720p only to a small call, from a camera that has it', () => {
+    expect(encodingFor(0, 2, 720)).toEqual({ maxBitrate: 1_500_000, scale: 1, active: true });
+    expect(encodingFor(0, 3, 720)).toEqual({ maxBitrate: 600_000, scale: 2, active: true });
+    expect(encodingFor(0, 1, 360)).toEqual({ maxBitrate: 600_000, scale: 1, active: true });
+  });
+
+  it('keeps the smaller sizes the same whatever the camera gives', () => {
+    for (const lines of [360, 720]) {
+      expect(encodingFor(2, 1, lines).scale).toBe((1.5 * lines) / 360);
+      expect(encodingFor(4, 1, lines).active).toBe(false);
+    }
   });
 });
 

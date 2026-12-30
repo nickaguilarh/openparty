@@ -15,13 +15,19 @@ export interface CallEvents {
   change: undefined;
 }
 
-/** From best to worst. The last step stops our video but keeps the voice. */
+/**
+ * From best to worst, with each size relative to 360p. The first step is 720p, only for a small
+ * call. The last step stops our video but keeps the voice.
+ */
 export const QUALITY_STEPS = [
+  { maxBitrate: 1_500_000, scale: 0.5, active: true },
   { maxBitrate: 600_000, scale: 1, active: true },
   { maxBitrate: 300_000, scale: 1.5, active: true },
   { maxBitrate: 120_000, scale: 2, active: true },
   { maxBitrate: 60_000, scale: 4, active: false },
 ] as const;
+/** More people than this and there is not enough upload for 720p. */
+const HD_VIEWERS = 2;
 const CHECK_INTERVAL_MS = 4000;
 const GOOD_CHECKS_TO_IMPROVE = 4;
 
@@ -30,6 +36,17 @@ export function nextQuality(step: number, loss: number, goodChecks: number): num
   if (loss > 0.08) return Math.min(step + 1, QUALITY_STEPS.length - 1);
   if (loss < 0.02 && goodChecks >= GOOD_CHECKS_TO_IMPROVE) return Math.max(step - 1, 0);
   return step;
+}
+
+/** The best step allowed for this many people and a camera of this many lines. */
+const bestStep = (viewers: number, lines: number): number =>
+  viewers <= HD_VIEWERS && lines > 360 ? 0 : 1;
+
+/** What to send one person, given their step, how many receive our video and its size. */
+export function encodingFor(step: number, viewers: number, lines: number) {
+  const best = Math.max(step, bestStep(viewers, lines));
+  const { maxBitrate, scale, active } = QUALITY_STEPS[best] ?? QUALITY_STEPS[1];
+  return { maxBitrate, active, scale: Math.max(1, scale * Math.max(1, lines / 360)) };
 }
 
 const toCallError = (error: unknown): CallError => {
@@ -77,7 +94,7 @@ export class Call extends Emitter<CallEvents> {
     };
   }
 
-  /** Our current video quality for a member, from 0 (best) to 3 (voice only). */
+  /** Our current video quality for a member, from 0 (best) to 4 (voice only). */
   qualityFor(peer: PeerId): number {
     return this.#quality.get(peer)?.step ?? 0;
   }
@@ -124,8 +141,8 @@ export class Call extends Emitter<CallEvents> {
     await this.#exclusive(async () => {
       const camera = await this.#request({
         video: {
-          width: { ideal: 640 },
-          height: { ideal: 360 },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
           frameRate: { ideal: 24, max: 30 },
           ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
         },
@@ -257,6 +274,8 @@ export class Call extends Emitter<CallEvents> {
       if (received && !member.call.inCall) this.remote.delete(member.id);
       else if (received?.camera && !member.call.camera) delete received.camera;
     }
+    // A new viewer must not get the full camera until the next check.
+    void this.#adapt(false);
   }
 
   #unshare(stream: MediaStream): void {
@@ -269,37 +288,48 @@ export class Call extends Emitter<CallEvents> {
     for (const stream of [this.microphone, this.camera]) if (stream) this.#unshare(stream);
   }
 
-  async #adapt(): Promise<void> {
-    const track = this.camera?.getVideoTracks()[0];
-    if (!track) return;
-    for (const peer of this.#shared.keys()) {
+  /** Sizes our video for each person, after checking their connection when `measure` is set. */
+  async #adapt(measure = true): Promise<void> {
+    const camera = this.camera;
+    const track = camera?.getVideoTracks()[0];
+    if (!camera || !track) return;
+    const viewers = [...this.#shared].filter(([, streams]) => streams.has(camera));
+    for (const [peer] of viewers) {
       const connection = this.#transport.connection(peer);
       const sender = connection?.getSenders().find((candidate) => candidate.track === track);
       if (!connection || !sender) continue;
       try {
-        await this.#adaptPeer(peer, connection, sender);
+        const { width = 640, height = 360 } = track.getSettings();
+        if (measure) await this.#measure(peer, connection, viewers.length, Math.min(width, height));
+        const step = this.qualityFor(peer);
+        await this.#apply(sender, encodingFor(step, viewers.length, Math.min(width, height)));
       } catch {
         // The connection closed during the check.
       }
     }
   }
 
-  async #adaptPeer(peer: PeerId, connection: RTCPeerConnection, sender: RTCRtpSender) {
+  async #measure(peer: PeerId, connection: RTCPeerConnection, viewers: number, lines: number) {
     let loss = 0;
     for (const report of (await connection.getStats()).values()) {
       if (report.type === 'remote-inbound-rtp') loss = Math.max(loss, report.fractionLost ?? 0);
     }
     const quality = this.#quality.get(peer) ?? { step: 0, good: 0 };
     quality.good = loss < 0.02 ? quality.good + 1 : 0;
-    const step = nextQuality(quality.step, loss, quality.good);
-    if (step !== quality.step) quality.good = 0;
+    // Stepping down starts from what they are really getting.
+    const current = Math.max(quality.step, bestStep(viewers, lines));
+    const step = nextQuality(current, loss, quality.good);
+    if (step !== current) quality.good = 0;
     quality.step = step;
     this.#quality.set(peer, quality);
+  }
 
-    const settings = QUALITY_STEPS[step] ?? QUALITY_STEPS[0];
+  async #apply(sender: RTCRtpSender, settings: ReturnType<typeof encodingFor>) {
     const parameters = sender.getParameters();
     const encoding = parameters.encodings[0];
-    if (!encoding || encoding.maxBitrate === settings.maxBitrate) return;
+    if (!encoding) return;
+    const { maxBitrate, scaleResolutionDownBy } = encoding;
+    if (maxBitrate === settings.maxBitrate && scaleResolutionDownBy === settings.scale) return;
     encoding.maxBitrate = settings.maxBitrate;
     encoding.scaleResolutionDownBy = settings.scale;
     encoding.active = settings.active;
