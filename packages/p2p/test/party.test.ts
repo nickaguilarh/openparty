@@ -1,6 +1,14 @@
 import { encodeMessage, type Message, type Profile } from '@openparty/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Call, nextQuality, Party, type PeerId, positionAt, Transport } from '../src/index.ts';
+import {
+  Call,
+  encodingFor,
+  nextQuality,
+  Party,
+  type PeerId,
+  positionAt,
+  Transport,
+} from '../src/index.ts';
 
 /** An in-memory network where any pair of peers can be connected or cut. */
 class Network {
@@ -295,9 +303,22 @@ describe('privacy', () => {
 describe('call quality', () => {
   it('drops quickly and recovers slowly', () => {
     expect(nextQuality(0, 0.2, 0)).toBe(1);
-    expect(nextQuality(3, 0.2, 0)).toBe(3);
+    expect(nextQuality(4, 0.2, 0)).toBe(4);
     expect(nextQuality(2, 0, 1)).toBe(2);
     expect(nextQuality(2, 0, 4)).toBe(1);
+  });
+
+  it('sends 720p only to a small call, from a camera that has it', () => {
+    expect(encodingFor(0, 2, 720)).toEqual({ maxBitrate: 1_500_000, scale: 1, active: true });
+    expect(encodingFor(0, 3, 720)).toEqual({ maxBitrate: 600_000, scale: 2, active: true });
+    expect(encodingFor(0, 1, 360)).toEqual({ maxBitrate: 600_000, scale: 1, active: true });
+  });
+
+  it('keeps the smaller sizes the same whatever the camera gives', () => {
+    for (const lines of [360, 720]) {
+      expect(encodingFor(2, 1, lines).scale).toBe((1.5 * lines) / 360);
+      expect(encodingFor(4, 1, lines).active).toBe(false);
+    }
   });
 });
 
@@ -346,6 +367,52 @@ describe('calls', () => {
     expect(tracks.slice(0, 2).every((track) => track.stopped)).toBe(true);
     callA.close();
     callB.close();
+  });
+
+  it('captures 720p only while the call is small', async () => {
+    const asked: unknown[] = [];
+    const track = {
+      stop: () => {},
+      getSettings: () => ({}),
+      applyConstraints: async (size: MediaTrackConstraints) => {
+        asked.push(size.height);
+      },
+    };
+    const stream = {
+      getTracks: () => [track],
+      getAudioTracks: () => [track],
+      getVideoTracks: () => [track],
+    };
+    const getUserMedia = async ({ video }: MediaStreamConstraints) => {
+      if (video) asked.push((video as MediaTrackConstraints).height);
+      return stream;
+    };
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
+    const a = party('a');
+    const status = { inCall: true, mic: true, camera: false };
+    const guests = [];
+    for (const id of ['b', 'c']) {
+      const guest = party(id, 'a');
+      network.connect('a', id);
+      await settle();
+      guest.setCall(status);
+      guests.push(guest);
+    }
+    const call = new Call(a);
+    await call.join();
+    await call.setCamera(true);
+    await settle();
+    expect(asked).toEqual([{ ideal: 720 }]);
+    const third = party('d', 'a');
+    network.connect('a', 'd');
+    await settle();
+    third.setCall(status);
+    await settle();
+    expect(asked).toEqual([{ ideal: 720 }, { ideal: 360 }]);
+    third.setCall({ ...status, inCall: false });
+    await settle();
+    expect(asked).toEqual([{ ideal: 720 }, { ideal: 360 }, { ideal: 720 }]);
+    call.close();
   });
 
   it('lets more than four people show a camera', async () => {
