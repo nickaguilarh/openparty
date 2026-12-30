@@ -245,11 +245,17 @@ describe('host leaving', () => {
 
   it('follows the new host when it noticed first that the old one left', async () => {
     const { b, c } = await trio();
-    network.cut('a', 'b');
+    // The host's computer goes silent, and each guest finds out in their own time.
+    network.get('a').links.clear();
+    const notice = (id: PeerId) => {
+      network.get(id).links.delete('a');
+      network.get(id).fire('leave', 'a');
+    };
+    notice('b');
     await settle();
     expect(b.isHost).toBe(true);
     expect(c.hostId).toBe('a');
-    network.cut('a', 'c');
+    notice('c');
     await settle();
     expect(c.hostId).toBe('b');
     c.setPlayback(playing(70_000));
