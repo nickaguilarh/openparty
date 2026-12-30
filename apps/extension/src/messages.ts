@@ -64,6 +64,8 @@ export const fromSidebarSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('reaction'), emoji: reactionSchema }),
   /** Starts or stops the copy of the picture that the chat can float. */
   z.object({ type: z.literal('mirror'), on: z.boolean() }),
+  /** Whether that copy floats now. Until then it only has to be ready for the click. */
+  z.object({ type: z.literal('floating'), on: z.boolean() }),
   z.object({ type: z.literal('signal'), signal: signalSchema }),
   /** Brings the party window forward, for what only it can do. */
   z.object({ type: z.literal('show') }),

@@ -851,6 +851,7 @@ export class Room {
       if (message?.type === 'continue') this.controller.party.continueAnyway();
       if (message?.type === 'reaction') this.controller.party.sendReaction(message.emoji);
       if (message?.type === 'signal') void this.#mirror.receive(message.signal);
+      if (message?.type === 'floating') this.#floating.setLentFloating(message.on);
       if (message?.type === 'show') void this.#comeForward();
       if (message?.type === 'mic') void this.#callFromChat('microphone');
       if (message?.type === 'camera') void this.#callFromChat('camera');

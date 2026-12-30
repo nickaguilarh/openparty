@@ -3,6 +3,8 @@ import { h } from '../ui/dom.ts';
 import { draw, drawCameras, type Face, gridSize, HEIGHT, type Picture, WIDTH } from './frame.ts';
 
 const FRAME_MS = 50;
+/** For a picture that only has to be ready for the click that floats it. */
+const IDLE_FRAME_MS = 1000;
 const MESSAGE_MS = 12_000;
 /** How long a click may wait for the picture. Browsers forget the click soon after. */
 const READY_MS = 600;
@@ -55,6 +57,10 @@ export class VideoFloat {
   #closed = false;
   /** Someone else is showing our picture, so it must keep being drawn. */
   #shared = false;
+  /** The picture we lent floats now. */
+  #lentFloating = false;
+  #drawnAt = Number.NEGATIVE_INFINITY;
+  #gridEmpty = false;
 
   /** `ownWindow` is false where this window floats something else, and only lends the picture. */
   constructor(
@@ -83,6 +89,7 @@ export class VideoFloat {
   /** Lends the picture and the cameras, and keeps drawing them until `unshare`. */
   share(): MediaStream[] {
     this.#shared = true;
+    this.#gridEmpty = false;
     this.#mount();
     this.#startClock();
     this.#paint();
@@ -94,7 +101,13 @@ export class VideoFloat {
 
   unshare(): void {
     this.#shared = false;
+    this.#lentFloating = false;
     if (!this.#floating) this.#rest();
+  }
+
+  setLentFloating(on: boolean): void {
+    this.#lentFloating = on;
+    this.#paint();
   }
 
   /** Must be called from a click. */
@@ -167,7 +180,7 @@ export class VideoFloat {
 
   #startClock(): void {
     this.#stopClock?.();
-    const tick = () => this.#paint();
+    const tick = () => this.#paint(false);
     const worker = new Worker(new URL('./clock.worker.ts', import.meta.url), { type: 'module' });
     let timer: ReturnType<typeof setInterval> | undefined;
     worker.onmessage = tick;
@@ -188,17 +201,30 @@ export class VideoFloat {
     for (const id of [...this.#cameras.keys()]) this.#release(id);
   }
 
-  #paint(): void {
+  /** Each picture drawn is also compressed, so only what someone sees is drawn at full speed. */
+  #paint(now = true): void {
     const view = this.#view;
     if (!view || this.#closed) return;
+    const seen = this.#floating || this.#lentFloating;
+    const due = now || seen || performance.now() - this.#drawnAt >= IDLE_FRAME_MS;
+    const grid = this.#shared && !(this.#gridEmpty && view.shown.length === 0);
+    if (!due && !grid) return;
+    const { picture, faces } = this.#picture(view);
+    if (due) this.#drawPicture(picture);
+    if (grid) this.#drawGrid(view.shown.flatMap((id) => faces.get(id) ?? []));
+  }
+
+  #drawPicture(picture: Picture): void {
+    this.#drawnAt = performance.now();
     // Safari reports a change to a whole canvas only once until the window is painted again, so
     // a hidden window would send one frame and stop. Setting the size starts over.
     this.#canvas.width = WIDTH;
     const context = this.#canvas.getContext('2d');
-    const { picture, faces } = this.#picture(view);
     if (context) draw(context, picture);
-    if (!this.#shared) return;
-    const cameras = view.shown.flatMap((id) => faces.get(id) ?? []);
+  }
+
+  #drawGrid(cameras: Face[]): void {
+    this.#gridEmpty = cameras.length === 0;
     const { width, height } = gridSize(cameras.length);
     this.#grid.width = width;
     this.#grid.height = height;

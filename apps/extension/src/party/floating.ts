@@ -109,6 +109,10 @@ export class Floating {
     this.#video?.unshare();
   }
 
+  setLentFloating(on: boolean): void {
+    this.#video?.setLentFloating(on);
+  }
+
   /** Must be called from a click. */
   async toggle(): Promise<void> {
     if (!api()) return this.#video?.toggle();

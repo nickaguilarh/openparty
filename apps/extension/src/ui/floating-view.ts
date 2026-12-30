@@ -43,10 +43,12 @@ export function connectFloatingView(
   });
   video.addEventListener('enterpictureinpicture', () => {
     button.ariaPressed = 'true';
+    send({ type: 'floating', on: true });
     onFloating(true);
   });
   video.addEventListener('leavepictureinpicture', () => {
     button.ariaPressed = 'false';
+    send({ type: 'floating', on: false });
     onFloating(false);
     if (!open) stop();
   });
