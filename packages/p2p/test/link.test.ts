@@ -39,6 +39,21 @@ describe('readLink', () => {
     expect(readLink([transport]).link).toBeUndefined();
   });
 
+  it('tells a direct connection from one through a TURN server', () => {
+    const ends = { ...pair, localCandidateId: 'l', remoteCandidateId: 'r' };
+    const route = (local: string, remote: string) =>
+      readLink([
+        transport,
+        ends,
+        { id: 'l', type: 'local-candidate', candidateType: local },
+        { id: 'r', type: 'remote-candidate', candidateType: remote },
+      ]).link?.route;
+    expect(route('host', 'srflx')).toBe('direct');
+    expect(route('relay', 'srflx')).toBe('turn');
+    expect(route('srflx', 'relay')).toBe('turn');
+    expect(readLink([transport, ends]).link?.route).toBeUndefined();
+  });
+
   it('takes the loss the other side reports', () => {
     const theirs = { id: 'r', type: 'remote-inbound-rtp', fractionLost: 0.11 };
     expect(readLink([transport, pair, theirs]).link?.loss).toBe(0.11);

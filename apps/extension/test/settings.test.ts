@@ -8,6 +8,21 @@ const { loadSettings, toNetworkConfig } = await import('../src/settings.ts');
 
 const DEFAULT = 'stun:stun.cloudflare.com:3478';
 
+describe('TURN server from an invite', () => {
+  const lent = { url: 'turn:host.example:3478', username: 'h', credential: 'p' };
+
+  it('is used along with our own, and only once', async () => {
+    delete stored.settings;
+    const urls = async () =>
+      toNetworkConfig(await loadSettings(), lent).iceServers.map((server) => server.urls);
+    expect(await urls()).toEqual([DEFAULT, lent.url]);
+    stored.settings = { turn: { ...lent, url: 'turn:ours.example' } };
+    expect(await urls()).toEqual([DEFAULT, 'turn:ours.example', lent.url]);
+    stored.settings = { turn: lent };
+    expect(await urls()).toEqual([DEFAULT, lent.url]);
+  });
+});
+
 describe('STUN server', () => {
   it('is Cloudflare by default', async () => {
     delete stored.settings;

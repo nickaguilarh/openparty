@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Aviso de conexión por relays</title>
+    <link rel="stylesheet" href="../apps/extension/src/ui/style.css" />
+    <link rel="stylesheet" href="gallery.css" />
+    <style>
+      .intro {
+        max-width: 62ch;
+      }
+      .views {
+        align-items: flex-start;
+      }
+      .view {
+        width: 400px;
+      }
+      .view .op.window {
+        height: 700px;
+        border-radius: 10px;
+      }
+      /* New pieces. Everything else comes from the extension's own stylesheet. */
+      .op .relay-mark svg {
+        width: 16px;
+        height: 16px;
+        color: var(--linterna);
+      }
+      .op .relay-note {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 4px 10px;
+        margin: 10px 12px 0;
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: var(--noche);
+        font-size: 13px;
+        line-height: 18px;
+      }
+      .op .relay-note svg {
+        width: 20px;
+        height: 20px;
+        color: var(--linterna);
+      }
+      .op .relay-note p {
+        margin: 0;
+      }
+      .op .relay-note button {
+        grid-column: 2;
+        justify-self: start;
+        min-height: 32px;
+        padding: 0;
+        background: none;
+        color: var(--pantalla);
+        text-decoration: underline;
+      }
+      .op .link-detail {
+        right: 0;
+        left: auto;
+        width: 220px;
+        transform: none;
+        white-space: normal;
+        text-align: left;
+      }
+      .op .link-detail p {
+        margin: 4px 0 0;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Cuando alguien está conectado por relays</h1>
+    <p class="intro">
+      Con esa persona se sincroniza el video y funciona el chat, pero no hay cámara ni voz. Dime A,
+      B o C. En las tres, el ejemplo es Ben.
+    </p>
+    <main id="options"></main>
+
+    <script>
+      const ICONS = {
+        pip: '<path d="M21 11V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h5"/><rect x="13" y="14" width="8" height="6" rx="1.5"/>',
+        gear: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+        mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+        camera: '<rect x="3" y="6" width="12" height="12" rx="3"/><path d="M15 11l6-4v10l-6-4"/>',
+        hang: '<path d="M3 15v-2c5-5 13-5 18 0v2l-5 1v-3c-3-1-5-1-8 0v3z"/>',
+        leave: '<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/>',
+        send: '<path d="M4 12l16-7-6 15-3-6z"/>',
+        noCam: '<path d="M3 8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1l6-3v12l-6-3v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM4 3l16 18"/>',
+      };
+      const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+      const bars = '<span class="bars good" aria-hidden="true"><b></b><b></b><b></b></span>';
+
+      const person = ({ name, color, height, state, corner = "" }) => `
+        <li class="person" style="--c:var(--${color});--tall:${height}px">
+          <button type="button" class="figure" aria-label="Opciones de ${name}"><b>${name[0]}</b></button>
+          <span class="name">${name}</span><span class="state">${state}</span>${corner}</li>`;
+
+      const goodLink = `<button type="button" class="link" aria-label="Señal buena">${bars}</button>`;
+      const relayMark = (open) => `
+        <button type="button" class="link relay-mark" aria-label="Ben: sin cámara ni voz" aria-expanded="${open}">${icon("noCam")}</button>`;
+
+      const row = (ben) => `<ul class="people">${[
+        { name: "Tú", color: "arena", height: 112, state: "Listo" },
+        { name: "Mara", color: "violeta", height: 128, state: "Listo", corner: goodLink },
+        { name: "Ben", color: "verde", height: 118, ...ben },
+      ]
+        .map(person)
+        .join("")}</ul>`;
+
+      const screen = `<header class="screen">
+        <div class="corner">
+          <button type="button" aria-label="Picture in Picture">${icon("pip")}</button>
+          <button type="button" aria-label="Ajustes">${icon("gear")}</button>
+        </div>
+        <h1>Reproduciendo</h1><p>Todos van a la par.</p></header>`;
+
+      const chat = `<section class="chat" aria-label="Chat">
+        <div class="lines">
+          <p><b style="--c:var(--violeta)">Mara</b> ¿se ve bien?</p>
+          <p><b style="--c:var(--verde)">Ben</b> sí, va al día</p>
+        </div>
+        <div class="write"><input aria-label="Escribe un mensaje" placeholder="Escribe un mensaje"><button type="button" aria-label="Enviar">${icon("send")}</button></div>
+      </section>`;
+
+      const quietBar = `<div class="bar single">
+        <button type="button" class="main">${icon("mic")}Entrar a la llamada</button>
+        <button type="button">${icon("leave")}Salir</button></div>`;
+      const callBar = `<div class="bar">
+        <button type="button" aria-pressed="true">${icon("mic")}Micrófono</button>
+        <button type="button" aria-pressed="false">${icon("camera")}Cámara</button>
+        <button type="button">${icon("hang")}Colgar</button>
+        <button type="button">${icon("leave")}Salir</button></div>`;
+
+      const note = (title, text) => `<div class="relay-note" role="status">${icon("noCam")}
+        <p><b>${title}</b> ${text}</p><button type="button">Cómo arreglarlo</button></div>`;
+
+      const detail = `<div class="link-detail" style="display:block">
+        <strong>Conectado por relays</strong>
+        <p>Video sincronizado y chat. Sin cámara ni voz: sus redes no se conectan directo.</p></div>`;
+
+      const view = (title, body) => `<figure class="view"><figcaption><h3>${title}</h3></figcaption>
+        <div class="op window">${body}</div></figure>`;
+
+      const options = [
+        {
+          title: "A · Solo en su asiento",
+          text: "Un ícono donde van las barras de señal. Discreto: la explicación aparece al pulsarlo.",
+          views: [
+            ["Como se ve", screen + row({ state: "Sin cámara", corner: relayMark(false) }) + chat + quietBar],
+            [
+              "Al pulsar el ícono",
+              screen + row({ state: "Sin cámara", corner: relayMark(true) + detail }) + chat + quietBar,
+            ],
+          ],
+        },
+        {
+          title: "B · Aviso fijo bajo la fila",
+          text: "Se entiende sin pulsar nada. Ocupa parte del chat mientras dure.",
+          views: [
+            [
+              "Como se ve",
+              screen +
+                row({ state: "Sin cámara", corner: relayMark(false) }) +
+                note("Ben está sin cámara ni voz.", "Sus redes no se conectan directo. El video sigue sincronizado.") +
+                chat +
+                quietBar,
+            ],
+          ],
+        },
+        {
+          title: "C · Ícono siempre, aviso al entrar a la llamada",
+          text: "Discreto mientras solo se ve el video, y claro justo cuando importa la cámara.",
+          views: [
+            ["Antes de la llamada", screen + row({ state: "Sin cámara", corner: relayMark(false) }) + chat + quietBar],
+            [
+              "En la llamada",
+              screen +
+                row({ state: "No te oye", corner: relayMark(false) }) +
+                note("Ben no puede verte ni oírte.", "Solo comparten video y chat.") +
+                chat +
+                callBar,
+            ],
+          ],
+        },
+      ];
+
+      document.getElementById("options").innerHTML = options
+        .map(
+          ({ title, text, views }) => `<section><h2>${title}</h2><p>${text}</p>
+            <div class="views">${views.map(([name, body]) => view(name, body)).join("")}</div></section>`,
+        )
+        .join("");
+    </script>
+  </body>
+</html>

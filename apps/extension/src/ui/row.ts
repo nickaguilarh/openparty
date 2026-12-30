@@ -1,7 +1,7 @@
 import { t } from '../i18n.ts';
 import type { PersonView } from '../messages.ts';
 import { h } from './dom.ts';
-import { bars, levelText, linkDetail } from './link.ts';
+import { bars, levelText, linkDetail, noCameraIcon, relayDetail } from './link.ts';
 import { faceElement } from './people.ts';
 
 export interface Seat {
@@ -117,12 +117,12 @@ class Figure {
     }
   }
 
-  /** Signal bars in the corner; pressing them shows the numbers. */
-  #updateLink({ name, link }: PersonView): void {
-    const key = link ? JSON.stringify([name, link]) : '';
+  /** Signal bars in the corner, or why there is no camera; pressing shows more. */
+  #updateLink({ name, link, relayed = false }: PersonView): void {
+    const key = link || relayed ? JSON.stringify([name, link, relayed]) : '';
     if (key === this.#linkKey) return;
     this.#linkKey = key;
-    if (!link) {
+    if (!key) {
       this.#link?.remove();
       this.#detail?.remove();
       this.#link = this.#detail = undefined;
@@ -136,9 +136,17 @@ class Figure {
       this.element.append(this.#link);
       if (this.#pressable) this.#addDetail(this.#link);
     }
-    this.#link.ariaLabel = t('signalOf', name, t(levelText[link.level]));
-    this.#link.replaceChildren(bars(link.level));
-    this.#detail?.replaceChildren(...linkDetail(link));
+    this.#link.classList.toggle('relayed', relayed);
+    this.#detail?.classList.toggle('relayed', relayed);
+    if (relayed) {
+      this.#link.ariaLabel = t('relayedFrom', name);
+      this.#link.replaceChildren(noCameraIcon());
+      this.#detail?.replaceChildren(...relayDetail());
+    } else if (link) {
+      this.#link.ariaLabel = t('signalOf', name, t(levelText[link.level]));
+      this.#link.replaceChildren(bars(link.level));
+      this.#detail?.replaceChildren(...linkDetail(link));
+    }
   }
 
   #addDetail(button: HTMLElement): void {
@@ -146,6 +154,7 @@ class Figure {
     const show = (open: boolean) => {
       detail.hidden = !open;
       button.ariaExpanded = String(open);
+      if (open) this.#keepInside(detail);
     };
     show(false);
     button.addEventListener('click', () => show(detail.hidden === true));
@@ -153,6 +162,16 @@ class Figure {
     button.addEventListener('blur', () => show(false));
     this.#detail = detail;
     this.element.append(detail);
+  }
+
+  /** Moves the details of someone at the edge of the row back into view. */
+  #keepInside(detail: HTMLElement): void {
+    detail.style.translate = '';
+    const row = this.element.parentElement?.getBoundingClientRect();
+    if (!row) return;
+    const box = detail.getBoundingClientRect();
+    const shift = Math.max(row.left - box.left, 0) || Math.min(row.right - box.right, 0);
+    detail.style.translate = `${shift}px`;
   }
 
   destroy(): void {

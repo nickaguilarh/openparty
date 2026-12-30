@@ -189,7 +189,7 @@ test('window gets out of the way, and the chat still runs the party', async ({ w
   const report = ana.party.locator('#connection-log');
   await expect(report).toBeHidden();
   await ana.party.locator('#connection summary').click();
-  await expect(report).toContainText(/ICE: .*relay ws:.*friend 1: \d+ ms/s);
+  await expect(report).toContainText(/ICE: .*relay ws:.*friend 1: \d+ ms, \d+ % loss, direct/s);
   await expectAccessible(ana.party);
   await ana.party.locator('#settings-close').click();
   await ana.video.waitForTimeout(4000);

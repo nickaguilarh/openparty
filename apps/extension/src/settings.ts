@@ -1,4 +1,5 @@
 import { DEFAULT_ICE_SERVERS, type NetworkConfig } from '@openparty/p2p';
+import type { Turn } from '@openparty/protocol';
 import { browser } from 'wxt/browser';
 import { z } from 'zod';
 
@@ -19,6 +20,8 @@ const settingsSchema = z.object({
       credential: z.string().max(200),
     })
     .optional(),
+  /** Puts our TURN server in the invites we make, so friends need no settings. */
+  shareTurn: z.boolean().default(true),
   stunUrl: z
     .string()
     .regex(/^(stun:[^\s]+)?$/)
@@ -42,22 +45,22 @@ export async function saveSettings(change: Partial<Settings>): Promise<Settings>
   return next;
 }
 
-export const toNetworkConfig = (settings: Settings): NetworkConfig => ({
+const turnServer = ({ url, username, credential }: Turn): RTCIceServer => ({
+  urls: url,
+  username,
+  credential,
+});
+
+/** `invited` is the TURN server lent by the invite, used along with our own. */
+export const toNetworkConfig = (settings: Settings, invited?: Turn): NetworkConfig => ({
   iceServers: [
     ...(settings.stunUrl === DEFAULT_ICE_SERVERS[0]?.urls
       ? DEFAULT_ICE_SERVERS
       : settings.stunUrl
         ? [{ urls: settings.stunUrl }]
         : []),
-    ...(settings.turn
-      ? [
-          {
-            urls: settings.turn.url,
-            username: settings.turn.username,
-            credential: settings.turn.credential,
-          },
-        ]
-      : []),
+    ...(settings.turn ? [turnServer(settings.turn)] : []),
+    ...(invited && invited.url !== settings.turn?.url ? [turnServer(invited)] : []),
   ],
   relayUrls: settings.relayUrls,
 });

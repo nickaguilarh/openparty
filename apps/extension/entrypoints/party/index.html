@@ -67,6 +67,11 @@
       </header>
       <ul id="people" class="people"></ul>
       <p id="announce" class="only-read" role="status"></p>
+      <div id="relay-note" class="relay-note" hidden>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1l6-3v12l-6-3v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM4 3l16 18"/></svg>
+        <p id="relay-note-text" role="status"></p>
+        <button type="button" id="relay-fix" data-i18n="howToFix"></button>
+      </div>
 
       <section id="person" class="panel" aria-labelledby="person-name" hidden>
         <div class="title">
@@ -203,6 +208,8 @@
               <input id="turn-password" type="password" autocomplete="off" />
             </div>
           </div>
+          <label class="switch"><span data-i18n="shareTurn"></span><input id="share-turn" type="checkbox" /></label>
+          <p class="hint" data-i18n="shareTurnHint"></p>
           <button type="submit" class="main" data-i18n="save"></button>
           <p id="settings-notice" role="status"></p>
         </form>

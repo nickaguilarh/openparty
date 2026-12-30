@@ -383,6 +383,12 @@
   "turnPassword": {
     "message": "Contraseña TURN"
   },
+  "shareTurn": {
+    "message": "Incluir mi servidor TURN en las invitaciones"
+  },
+  "shareTurnHint": {
+    "message": "Tus amigos no tienen que configurar nada. Quien tenga la invitación puede usar tu servidor."
+  },
   "save": {
     "message": "Guardar"
   },
@@ -562,5 +568,44 @@
   },
   "moveChat": {
     "message": "Mover el chat. Arrástralo o usa las flechas"
+  },
+  "noCamera": {
+    "message": "Sin cámara"
+  },
+  "cannotHearYou": {
+    "message": "No te oye"
+  },
+  "relayedTitle": {
+    "message": "Conectado por relays"
+  },
+  "relayedDetail": {
+    "message": "Video sincronizado y chat. Sin cámara ni voz: sus redes no se conectan directo."
+  },
+  "relayedFrom": {
+    "message": "$ARG1$: sin cámara ni voz",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "relayNoteOne": {
+    "message": "$ARG1$ no puede verte ni oírte. Solo comparten video y chat.",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "relayNoteMany": {
+    "message": "$ARG1$ no pueden verte ni oírte. Solo comparten video y chat.",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "howToFix": {
+    "message": "Cómo arreglarlo"
   }
 }
