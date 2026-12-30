@@ -1,15 +1,21 @@
+import { browser } from 'wxt/browser';
 import { t } from '../i18n.ts';
 import type { EndReason, PersonView } from '../messages.ts';
 import { POPUP_PORT } from '../messages.ts';
 import { request } from '../requests.ts';
+import { loadSession, type Session } from '../session.ts';
 import { requestWithAccess } from './access.ts';
 import { copyButton } from './copy.ts';
 import { areGranted } from './devices.ts';
 import { $, h } from './dom.ts';
 import { PartyClient } from './party-client.ts';
+import { faceElement } from './people.ts';
 import { type CurrentTab, showNotice } from './popup-start.ts';
 import { pressTwice } from './press-twice.ts';
-import { callText, personName, personState, problemText, statusText } from './status.ts';
+import { callText, isOutside, personName, personState, problemText, statusText } from './status.ts';
+
+const count = (people: number): string =>
+  people === 1 ? t('onePerson') : t('peopleCount', people);
 
 /** The popup during a party. `onEnded` runs when it is over, however that happens. */
 export function connectParty(
@@ -19,34 +25,73 @@ export function connectParty(
   const client = new PartyClient(POPUP_PORT, () => onEnded(undefined));
   const here = tab ? { tabId: tab.id } : {};
 
+  let session: Session | undefined;
+  let drawn = '';
+  let noticed = '';
+
   const person = (each: PersonView, inCall: boolean) => {
+    const name = personName(each);
+    const state = personState(each, inCall);
+    // Being ready is the usual, and needs no words on screen.
+    const usual = each.presence === 'ready' && !each.relayed;
     const item = h(
       'li',
-      {},
-      h('b', {}, personName(each)),
-      h('span', { className: 'state' }, personState(each, inCall)),
+      { className: each.presence === 'ready' ? '' : 'waiting' },
+      h('span', { className: 'figure', ariaHidden: 'true' }, faceElement({ ...each, name })),
+      h('span', { title: name }, name),
+      h('span', { className: usual ? 'only-read' : 'state', title: state }, state),
     );
     item.style.setProperty('--c', each.color);
     return item;
   };
+  /** Only when they change, because the party reports much more often than that. */
+  const drawPeople = (people: PersonView[], inCall: boolean) => {
+    const key = JSON.stringify([
+      inCall,
+      people.map((each) => [
+        personName(each),
+        each.color,
+        each.avatar,
+        each.presence,
+        each.relayed,
+      ]),
+    ]);
+    if (key === drawn) return;
+    drawn = key;
+    $('people').ariaLabel = count(people.length);
+    $('people').replaceChildren(...people.map((each) => person(each, inCall)));
+  };
+  const setText = (id: string, text: string) => {
+    if ($(id).textContent !== text) $(id).textContent = text;
+    $(id).hidden = text === '';
+  };
   const draw = () => {
     const { view } = client;
-    if (!view) return;
-    const { status, call, missing } = view;
-    const { text, detail } = statusText(view);
-    if ($('status').textContent !== text) $('status').textContent = text;
-    $('status-detail').textContent = detail ?? '';
+    if (!view || client.ended) return;
+    const { status, call, missing, people } = view;
+    const outside = isOutside(status.kind);
+    const offers = status.kind === 'noTab' && tab?.hasVideo === true;
+    const asks = missing !== undefined || offers;
+    const { text, detail = '' } = statusText(view);
+    setText('status', text);
+    // The next line says it better than that everyone is at the same moment.
+    const plain = status.kind === 'playing' && status.notOpen.length === 0;
+    setText('status-detail', plain || offers ? '' : detail);
+    const watching = [session?.video?.title, count(people.length)].filter(Boolean).join(' · ');
+    setText('watching', outside || asks ? '' : watching);
+
+    $('now').classList.toggle('lit', asks);
     $('open-video').hidden = !missing;
     const site = missing ? new URL(missing.url).hostname : tab?.url.hostname;
     if (missing) $('open-video').textContent = t('openVideo', new URL(missing.url).hostname);
-    const offers = status.kind === 'noTab' && tab !== undefined;
     $('use-tab').hidden = !offers;
     if (offers) $('use-tab').textContent = t('shareVideo', tab.url.hostname);
-    $('access-hint').hidden = !missing && !offers;
+    $('access-hint').hidden = !asks;
     $('access-hint').textContent = site ? t('siteOnly', site) : '';
     $('reply').hidden = status.kind !== 'reply';
-    $<HTMLTextAreaElement>('reply-code').value = view.reply ?? '';
-    $('people').replaceChildren(...view.people.map((each) => person(each, call.inCall)));
+    const reply = $<HTMLTextAreaElement>('reply-code');
+    if (reply.value !== (view.reply ?? '')) reply.value = view.reply ?? '';
+    drawPeople(outside ? [] : people, call.inCall);
     for (const [id, on] of [
       ['mic', call.mic],
       ['camera', call.camera],
@@ -54,18 +99,39 @@ export function connectParty(
       $<HTMLButtonElement>(id).ariaPressed = String(on);
       $<HTMLButtonElement>(id).disabled = !view.ready;
     }
+    $('retry').hidden = status.kind !== 'failed';
+    $('show-tab').hidden = asks || status.kind === 'failed' || session?.tabId === undefined;
     $('invite-copy').hidden = !view.invite;
-    if (call.problem) showNotice(t(callText[call.problem]));
-    else showNotice(view.problem ? t(problemText[view.problem]) : '');
+    const problem = call.problem
+      ? t(callText[call.problem])
+      : view.problem
+        ? t(problemText[view.problem])
+        : '';
+    // What went wrong with a button here stays until there is something else to say.
+    if (problem !== noticed) showNotice(problem);
+    noticed = problem;
   };
+  // The background keeps what the party watches, and in which tab.
+  const readSession = async () => {
+    session = await loadSession();
+    draw();
+  };
+  browser.storage.onChanged.addListener((_, area) => {
+    if (area === 'session') void readSession();
+  });
+  void readSession();
   client.on('view', draw);
   client.on('ended', ({ reason }) => onEnded(reason));
 
   const toggleDevice = async (type: 'mic' | 'camera') => {
     const { call } = client.view ?? {};
-    // Safari opens devices in the chat, and asks there.
-    if (import.meta.env.BROWSER === 'safari') await request({ type: 'showTab' });
-    else if (!call?.[type]) {
+    if (import.meta.env.BROWSER === 'safari') {
+      // Safari opens devices in the chat, and asks there. Going there closes the popup.
+      client.send({ type });
+      if (!call?.[type]) await request({ type: 'showTab' });
+      return;
+    }
+    if (!call?.[type]) {
       const kinds = ['microphone' as const, ...(type === 'camera' ? ['camera' as const] : [])];
       // The question of the browser would close the popup.
       if (!(await areGranted(kinds))) {
@@ -82,7 +148,9 @@ export function connectParty(
   pressTwice(
     $<HTMLButtonElement>('leave'),
     (asking) => {
-      $('leave').textContent = t(asking ? 'confirmLeave' : 'leave');
+      const text = $('leave').querySelector('span');
+      if (text) text.textContent = t(asking ? 'confirmLeave' : 'leave');
+      $('leave').classList.toggle('asking', asking);
     },
     () => client.send({ type: 'leave' }),
   );
@@ -91,6 +159,7 @@ export function connectParty(
     if (reply.ok) window.close();
     else showNotice(reply.error === 'access' ? t('accessDenied', site) : t('startFailed'));
   };
+  $('retry').addEventListener('click', () => client.send({ type: 'retry' }));
   $('show-tab').addEventListener('click', () => void go(request({ type: 'showTab' }), ''));
   $('open-video').addEventListener('click', () => {
     const { missing } = client.view ?? {};

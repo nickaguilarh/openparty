@@ -595,28 +595,161 @@ body.sidebar {
 
 /* Toolbar popup */
 .op.popup {
+  --floor: var(--noche);
   display: grid;
-  gap: 12px;
-  width: 300px;
+  gap: 14px;
+  width: 340px;
   padding: 16px;
+  background: var(--noche);
 }
-.op.popup .state {
-  max-width: none;
-}
-.op .names {
-  display: grid;
-  gap: 4px;
-}
-.op .names li {
+.op.popup h1 {
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
+  align-items: center;
+  font-size: 20px;
 }
-.op .names b {
+.op.popup h2 {
+  font-size: 22px;
+  line-height: 26px;
+  font-weight: 800;
+}
+.op.popup #status:focus {
+  outline: none;
+}
+.op.popup .steps {
+  gap: 14px;
+}
+.op.popup button:not(.main, .plain, [aria-pressed="true"]) {
+  background: var(--sala);
+}
+.op.popup .pair button {
+  padding: 0 10px;
+}
+.op.popup .pair > [hidden] + button {
+  grid-column: 1 / -1;
+}
+.op.popup button.asking {
+  background: var(--linterna);
+  color: var(--noche);
+}
+.op.popup .inline input {
+  min-width: 0;
+}
+.op.popup [aria-invalid="true"] {
+  border-color: var(--linterna);
+}
+.op.popup .alert {
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.op.popup .alert span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.op.popup .or {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--suave);
+  font-size: 13px;
+}
+.op.popup .or::before,
+.op.popup .or::after {
+  content: "";
+  flex: 1;
+  height: 2px;
+  background: var(--sala);
+}
+.op.popup .foot {
+  padding-top: 4px;
+  border-top: 2px solid var(--sala);
+}
+.op.popup .names {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
+  gap: 8px 4px;
+  margin-top: 14px;
+}
+.op.popup .names:empty {
+  display: none;
+}
+.op.popup .names li {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  justify-items: center;
+  min-width: 0;
+  font: 700 13px / 18px var(--display);
+}
+.op.popup .names li > span:not(.figure) {
+  max-width: 100%;
   overflow: hidden;
-  color: var(--c);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.op.popup .names .state {
+  color: var(--suave);
+  font:
+    400 12px / 16px "Atkinson Next",
+    system-ui,
+    sans-serif;
+}
+.op.popup .names .figure {
+  width: 36px;
+  height: 46px;
+  border-radius: 18px 18px 5px 5px;
+  box-shadow: none;
+}
+.op.popup .names .figure b {
+  margin-top: 6px;
+  font-size: 17px;
+}
+/* Whoever is not ready sits lower, as in the chat. */
+.op.popup .names .waiting .figure {
+  height: 36px;
+  margin-top: 10px;
+}
+.op.popup .lit {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  padding: 16px 16px 58px;
+  border-radius: 22px 22px 6px 6px;
+  background: var(--pantalla);
+  color: var(--noche);
+  overflow-wrap: anywhere;
+}
+.op.popup .lit button {
+  max-width: 100%;
+  margin-top: 6px;
+  background: var(--noche);
+}
+.op.popup .lit :focus-visible {
+  outline-color: var(--noche);
+}
+.op.popup .lit + .names {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 4px;
+  justify-content: center;
+  margin-top: -38px;
+}
+.op.popup .lit + .names li {
+  width: 58px;
+}
+.op.popup .lit + .names .figure {
+  width: 40px;
+  height: 64px;
+  border-radius: 20px 20px 6px 6px;
+  box-shadow: 0 0 0 6px var(--noche);
+}
+.op.popup .lit + .names .waiting .figure {
+  height: 40px;
+  margin-top: 24px;
 }
 
 /* Chat at the side of the film */

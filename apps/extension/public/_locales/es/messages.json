@@ -579,7 +579,7 @@
     "message": "Listo. Puedes cerrar esta pestaña."
   },
   "savedTitle": {
-    "message": "Tu fiesta sigue abierta"
+    "message": "Tu fiesta sigue guardada"
   },
   "resume": {
     "message": "Volver a la fiesta"
@@ -612,5 +612,39 @@
   },
   "statusNoTabText": {
     "message": "Ve a la pestaña con tu video y presiona el botón de OpenParty en la barra del navegador."
+  },
+  "orJoin": {
+    "message": "o únete a una"
+  },
+  "pasteHere": {
+    "message": "Pégalo aquí"
+  },
+  "noCode": {
+    "message": "Pega la invitación que te envió tu amigo."
+  },
+  "savedWhere": {
+    "message": "$ARG1$, en $ARG2$.",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "savedHost": {
+    "message": "Si ya no queda nadie, tú serás el anfitrión."
+  },
+  "onePerson": {
+    "message": "1 persona"
+  },
+  "peopleCount": {
+    "message": "$ARG1$ personas",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
   }
 }

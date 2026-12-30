@@ -579,7 +579,7 @@
     "message": "Done. You can close this tab."
   },
   "savedTitle": {
-    "message": "Your party is still open"
+    "message": "Your party is saved"
   },
   "resume": {
     "message": "Back to the party"
@@ -612,5 +612,39 @@
   },
   "statusNoTabText": {
     "message": "Go to the tab with your video and press the OpenParty button in the toolbar."
+  },
+  "orJoin": {
+    "message": "or join one"
+  },
+  "pasteHere": {
+    "message": "Paste it here"
+  },
+  "noCode": {
+    "message": "Paste the invite your friend sent you."
+  },
+  "savedWhere": {
+    "message": "$ARG1$, on $ARG2$.",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "savedHost": {
+    "message": "If nobody is left, you will be the host."
+  },
+  "onePerson": {
+    "message": "1 person"
+  },
+  "peopleCount": {
+    "message": "$ARG1$ people",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
   }
 }
