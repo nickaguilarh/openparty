@@ -1,9 +1,9 @@
-import { type CallStatus, MAX_CAMERAS } from '@openparty/protocol';
+import type { CallStatus } from '@openparty/protocol';
 import { Emitter } from './emitter.ts';
 import type { Party } from './host.ts';
 import type { PeerId, Transport } from './transport.ts';
 
-export type CallProblem = 'permission' | 'no-device' | 'too-many-cameras' | 'failed';
+export type CallProblem = 'permission' | 'no-device' | 'failed';
 
 export class CallError extends Error {
   constructor(readonly problem: CallProblem) {
@@ -121,8 +121,6 @@ export class Call extends Emitter<CallEvents> {
       return;
     }
     if (this.camera) return;
-    const cameras = this.party.members.filter((member) => member.call.camera).length;
-    if (cameras >= MAX_CAMERAS) throw new CallError('too-many-cameras');
     await this.#exclusive(async () => {
       const camera = await this.#request({
         video: {

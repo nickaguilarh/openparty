@@ -43,7 +43,9 @@ paste yours, and you paste their reply. Each code works once.
 
 ## Limits
 
-- Up to 8 people, and 4 cameras at once.
+- Up to 8 people. Four cameras are on screen at once; with more, whoever speaks takes a place.
+- The chat sits at the right of the video and the page gets narrower to make room. On sites
+  where it cannot, the chat covers part of the picture: fold it away with its arrow.
 - Reactions float over the video without any sound. They cannot be seen when a site puts only
   the video itself in full screen.
 - Some networks block direct connections. Playback and chat then go through the public relays,

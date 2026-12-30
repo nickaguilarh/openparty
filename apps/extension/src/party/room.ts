@@ -31,13 +31,13 @@ import { Mirror } from './mirror.ts';
 import { MAX_RETRIES } from './retries.ts';
 import { errorMessage } from './setup.ts';
 import { SpeechDetector } from './speech.ts';
+import { Stage } from './stage.ts';
 import { VideoTab } from './video-tab.ts';
 import { Voices } from './voices.ts';
 
 const callText = {
   permission: 'callPermission',
   'no-device': 'callNoDevice',
-  'too-many-cameras': 'callTooMany',
   failed: 'callFailed',
 } as const;
 
@@ -73,6 +73,7 @@ export class Room {
   readonly #row: Row;
   readonly #voices = new Voices($('audio'));
   readonly #floating: Floating;
+  readonly #stage = new Stage();
   /** The picture lent to the chat over the video. */
   readonly #mirror: Mirror;
   readonly #chat = new ChatList($('chat'));
@@ -347,16 +348,23 @@ export class Room {
     document.body.dataset.ready = String(party.ready);
     document.body.dataset.host = String(party.isHost);
 
+    const cameras = new Map<string, MediaStream>();
+    for (const { id, call: status } of party.members) {
+      const camera =
+        id === party.selfId ? call.camera : status.camera ? call.remote.get(id)?.camera : undefined;
+      if (camera) cameras.set(id, camera);
+    }
+    const shown = this.#stage.pick(
+      [...cameras.keys()],
+      this.#speaking,
+      party.selfId,
+      performance.now(),
+    );
     const seats: Seat[] = people.map((person) => {
-      const member = party.members.find(({ id }) => id === person.id);
       return {
         person,
         state: this.#stateText(person),
-        camera: person.self
-          ? call.camera
-          : member?.call.camera
-            ? call.remote.get(person.id)?.camera
-            : undefined,
+        camera: shown.includes(person.id) ? cameras.get(person.id) : undefined,
         speaking: this.#speaking.has(person.id),
         reaction: this.#reactions.get(person.id),
       };
@@ -397,11 +405,14 @@ export class Room {
       notice: party.target?.waitingFor.length ? screen.text : undefined,
       message: party.chat.at(-1),
       call: call.status,
+      shown,
     });
     const { inCall, mic, camera } = call.status;
     const ready = party.ready && !this.#failed;
     this.#updateSidebar({
-      people,
+      people: people.map((person) =>
+        shown.includes(person.id) ? { ...person, camera: true } : person,
+      ),
       chat: party.chat,
       status,
       call: { ready, inCall, mic, camera },
