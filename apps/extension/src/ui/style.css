@@ -546,8 +546,12 @@ body.sidebar {
   border-radius: var(--arch) var(--arch) 10px 10px;
   box-shadow: none;
 }
+/* No outlines around the cameras here: the arcs by the name say who is speaking. */
 .op.pip .people.stage .person.cam.speaking .figure {
-  box-shadow: 0 0 0 3px var(--pantalla);
+  box-shadow: none;
+}
+.op.pip .person.cam .figure video {
+  border: 0;
 }
 .op.pip .people.stage .person.cam[data-tile="inset"] {
   --arch: 20px;
@@ -582,7 +586,7 @@ body.sidebar {
   content: none;
 }
 .op.pip .people.stage .person.cam.speaking[data-tile="inset"] .figure {
-  box-shadow: 0 0 0 3px var(--pantalla);
+  box-shadow: 0 0 0 4px var(--noche);
 }
 .op.pip:is(:hover, :focus-within, .active) .people.stage {
   padding-bottom: 64px;

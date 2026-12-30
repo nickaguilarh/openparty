@@ -123,3 +123,5 @@ export interface ToReactions {
 export const SIDEBAR_TOGGLE = 'openparty:sidebar-open';
 /** How far the chat was dragged, sent the same way. */
 export const SIDEBAR_MOVE = 'openparty:sidebar-move';
+/** Whether the chat has a video floating in Picture in Picture, sent the same way. */
+export const SIDEBAR_FLOATING = 'openparty:sidebar-floating';

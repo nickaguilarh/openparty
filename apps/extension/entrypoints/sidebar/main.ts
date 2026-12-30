@@ -4,6 +4,7 @@ import {
   type FromSidebar,
   type PartyView,
   presenceText,
+  SIDEBAR_FLOATING,
   SIDEBAR_MOVE,
   SIDEBAR_PORT,
   SIDEBAR_TOGGLE,
@@ -26,7 +27,9 @@ let seen = 0;
 let view: PartyView | undefined;
 
 $('chat').ariaLabel = t('chat');
-const floating = connectFloatingView($<HTMLButtonElement>('float'), send);
+const floating = connectFloatingView($<HTMLButtonElement>('float'), send, (active) => {
+  window.parent.postMessage({ [SIDEBAR_FLOATING]: active }, '*');
+});
 const mic = $<HTMLButtonElement>('mic');
 const camera = $<HTMLButtonElement>('camera');
 const leave = $<HTMLButtonElement>('leave');

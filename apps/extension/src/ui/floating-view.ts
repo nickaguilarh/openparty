@@ -9,6 +9,7 @@ import { h } from './dom.ts';
 export function connectFloatingView(
   button: HTMLButtonElement,
   send: (message: FromSidebar) => void,
+  onFloating: (floating: boolean) => void,
 ) {
   const video = h('video', { muted: true, playsInline: true, autoplay: true });
   video.ariaHidden = 'true';
@@ -37,9 +38,11 @@ export function connectFloatingView(
   });
   video.addEventListener('enterpictureinpicture', () => {
     button.ariaPressed = 'true';
+    onFloating(true);
   });
   video.addEventListener('leavepictureinpicture', () => {
     button.ariaPressed = 'false';
+    onFloating(false);
     if (!open) stop();
   });
   // The small window has a pause button, and a paused picture would be a frozen party.

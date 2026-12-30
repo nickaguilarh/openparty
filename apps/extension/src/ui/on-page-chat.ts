@@ -1,5 +1,5 @@
 import { browser } from 'wxt/browser';
-import { SIDEBAR_MOVE, SIDEBAR_TOGGLE } from '../messages.ts';
+import { SIDEBAR_FLOATING, SIDEBAR_MOVE, SIDEBAR_TOGGLE } from '../messages.ts';
 
 const OPEN = { width: '320px', height: 'min(560px,calc(100vh - 220px))' };
 const CLOSED = { width: '60px', height: '60px' };
@@ -55,6 +55,8 @@ export class OnPageChat {
   #position = START;
   #open = false;
   #visible = false;
+  /** A video from the chat frame is floating in Picture in Picture. */
+  #floating = false;
   /** The full-screen element that nothing can be put inside, while the chat is drawn above it. */
   #above: Element | null = null;
 
@@ -66,6 +68,8 @@ export class OnPageChat {
       this.#open = open;
       this.#place();
     }
+    const floating = data?.[SIDEBAR_FLOATING];
+    if (typeof floating === 'boolean') this.#floating = floating;
     const move = data?.[SIDEBAR_MOVE] as { dx?: unknown; dy?: unknown; done?: unknown } | undefined;
     if (typeof move?.dx === 'number' && typeof move.dy === 'number') {
       this.#move(move.dx, move.dy);
@@ -104,16 +108,22 @@ export class OnPageChat {
     // A video or a frame shows nothing put inside it, so those are covered from the top layer.
     const sealed = full?.localName === 'video' || full?.localName === 'iframe';
     const parent = full && !sealed ? full : document.documentElement;
-    if (this.#host.parentElement === parent) {
-      this.#raise(sealed ? full : null);
+    // A chat that left the page took its floating video with it.
+    if (!this.#host.isConnected) this.#floating = false;
+    // Moving keeps the frames as they are, where the browser can; appending reloads them.
+    const mover = parent as Element & { moveBefore?: (node: Node, child: Node | null) => void };
+    // A reload would lose the video floating from the chat, so until it closes the chat stays
+    // where it is, and is covered like any other when something else goes full screen.
+    const stay = this.#floating && !mover.moveBefore;
+    if (stay || this.#host.parentElement === parent) {
+      const covered = full && (sealed || !full.contains(this.#host));
+      this.#raise(covered ? full : null);
       return;
     }
     if (!this.#frame.src) {
       this.#frame.src = browser.runtime.getURL('/sidebar.html');
       this.#rain.src = browser.runtime.getURL('/reactions.html');
     }
-    // Moving keeps the frames as they are, where the browser can; appending reloads them.
-    const mover = parent as Element & { moveBefore?: (node: Node, child: Node | null) => void };
     if (this.#host.isConnected && mover.moveBefore) mover.moveBefore(this.#host, null);
     else parent.append(this.#host);
     this.#raise(sealed ? full : null);
