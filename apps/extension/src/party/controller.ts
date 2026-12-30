@@ -14,6 +14,8 @@ import {
   type Reaction,
   type RelayInvite,
   randomToken,
+  type Turn,
+  turnSchema,
 } from '@openparty/protocol';
 import { isSameVideo, parseWebUrl, siteFor } from '../adapters/registry.ts';
 import type { MessageKey } from '../i18n.ts';
@@ -61,6 +63,8 @@ export class Controller {
 
   #identity: Identity | undefined;
   #room: { room: string; password: string } | undefined;
+  /** The TURN server our invites carry: the host's, whether that is us or not. */
+  #turn: Turn | undefined;
   #playerActive = false;
 
   private constructor(
@@ -91,6 +95,8 @@ export class Controller {
     const identity = await createIdentity();
     controller.#identity = identity;
     const room = { room: randomToken(), password: randomToken() };
+    const { shareTurn, turn } = controller.settings;
+    if (shareTurn) controller.#turn = turnSchema.safeParse(turn).data;
     await controller.#setInvite({ kind: 'relay', ...room, hostId: identity.userId });
     controller.#start(controller.#relayTransport(room), profile);
     return controller;
@@ -103,6 +109,7 @@ export class Controller {
   ): Promise<Controller> {
     const controller = new Controller('relay', await loadSettings(), events);
     controller.#identity = await createIdentity();
+    controller.#turn = invite.turn;
     await controller.#setInvite(invite);
     controller.#start(controller.#relayTransport(invite), profile, invite.hostId);
     return controller;
@@ -210,7 +217,7 @@ export class Controller {
   }
 
   #network(): string {
-    const { iceServers, relayUrls } = toNetworkConfig(this.settings);
+    const { iceServers, relayUrls } = toNetworkConfig(this.settings, this.#turn);
     const servers = iceServers.flatMap(({ urls }) => urls).join(', ');
     return `ICE: ${servers || 'none'}; relays: ${relayUrls?.join(', ') || 'default'}`;
   }
@@ -264,11 +271,11 @@ export class Controller {
   #relayTransport(room: { room: string; password: string }): RelayTransport {
     this.#room = { room: room.room, password: room.password };
     if (!this.#identity) throw new Error('no-identity');
-    return new RelayTransport(room, this.#identity, toNetworkConfig(this.settings));
+    return new RelayTransport(room, this.#identity, toNetworkConfig(this.settings, this.#turn));
   }
 
   async #setInvite(invite: RelayInvite): Promise<void> {
-    this.invite = await encodeInvite(invite);
+    this.invite = await encodeInvite({ ...invite, ...(this.#turn ? { turn: this.#turn } : {}) });
   }
 
   async #changeRoom(room: { room: string; password: string }): Promise<void> {

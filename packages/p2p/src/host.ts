@@ -272,6 +272,7 @@ export class Party extends Emitter<PartyEvents> {
   async leave(): Promise<void> {
     this.#left = true;
     this.#send({ type: 'bye' });
+    this.#transport.farewell();
     for (const timer of this.#timers) clearInterval(timer);
     clearTimeout(this.#hostTimer);
     clearTimeout(this.#missingTimer);
@@ -288,6 +289,7 @@ export class Party extends Emitter<PartyEvents> {
 
   #listen(): void {
     const transport = this.#transport;
+    transport.setLastWords(encodeMessage({ type: 'bye' }));
     this.#unsubscribe = [
       transport.on('join', (peer) => this.#onJoin(peer)),
       transport.on('leave', (peer) => this.#onLeave(peer)),

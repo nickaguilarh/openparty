@@ -24,6 +24,14 @@ export abstract class Transport extends Emitter<TransportEvents> {
   abstract share(stream: MediaStream, peer: PeerId): void;
   abstract unshare(stream: MediaStream, peer: PeerId): void;
   abstract connection(peer: PeerId): RTCPeerConnection | undefined;
+  /** `true` when the public relays carry this peer, so there is no camera or voice. */
+  viaRelays(_peer: PeerId): boolean {
+    return false;
+  }
+  /** What the others should hear if this window closes. */
+  setLastWords(_data: string): void {}
+  /** Sends the last words at once, where closing would be too late to do it. */
+  farewell(): void {}
   /** Disconnects a peer and ignores it from then on. */
   abstract drop(peer: PeerId): void;
   abstract close(): Promise<void>;

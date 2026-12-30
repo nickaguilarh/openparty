@@ -92,6 +92,8 @@ export interface PersonView {
   presence: Presence;
   /** How the connection to them is doing. Never set for ourselves. */
   link?: LinkView;
+  /** Reached only through the relays, so without camera or voice. */
+  relayed?: boolean;
 }
 export interface LinkView {
   level: LinkLevel;

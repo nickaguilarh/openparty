@@ -8,12 +8,20 @@ OpenParty has no server, accounts, analytics or ads. Its developers receive noth
 | -------------------------------- | -------------------------------------------------------------------------------------------------- |
 | People in your party             | Your IP address, nickname, picture, color, chat, reactions, playback, and your call if you join it |
 | Public relays                    | Your IP address, when you connect, and encrypted connection details                                |
+| Public relays, as a last resort  | The same, plus how much you send and when. Playback and chat pass through them, encrypted          |
 | STUN server                      | Your IP address                                                                                    |
 | Your TURN server, if you add one | Your IP address and encrypted traffic                                                              |
 | The video site                   | What it normally sees, and that something was added to its page                                    |
 
 Relays and STUN servers cannot see your nickname, chat, video address or calls. WebRTC encrypts
 all of that between browsers.
+
+When two browsers cannot connect, directly or through a TURN server, their playback, chat,
+reactions and profiles travel through the public relays, encrypted with a key that only the
+invite holds. Camera and voice never do.
+
+If you add a TURN server, your invites carry its address, user name and password, so that
+friends can use it too. Turn this off in _Settings_.
 
 The Picture in Picture button of the chat over the video copies your friends' cameras into that
 chat, over a connection that never leaves your computer. The video site cannot see inside it.

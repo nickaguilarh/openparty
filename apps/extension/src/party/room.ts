@@ -53,6 +53,9 @@ interface Screen {
   action?: 'continue' | 'missing-open' | 'invite-copy';
 }
 
+/** For the connection report, which is read in English. */
+const routeText = { direct: ', direct', turn: ', via TURN', unknown: '' };
+
 const clock = (ms: number): string => {
   const seconds = Math.floor(ms / 1000);
   const parts = [Math.floor(seconds / 60) % 60, seconds % 60];
@@ -246,8 +249,25 @@ export class Room {
           name !== undefined && names.filter((other) => other === name.toLowerCase()).length > 1,
         presence: member.presence,
         ...(link ? { link } : {}),
+        ...(party.transport.viaRelays(member.id) ? { relayed: true } : {}),
       };
     });
+  }
+
+  /** Being without a camera matters once the video itself is fine. */
+  #stateText({ presence, relayed }: PersonView): string {
+    if (!relayed || presence !== 'ready') return t(presenceText[presence]);
+    return t(this.controller.call.status.inCall ? 'cannotHearYou' : 'noCamera');
+  }
+
+  /** Said once we are in the call, where a missing friend would look like a fault. */
+  #drawRelayNote(people: PersonView[]): void {
+    const names = people.filter((person) => person.relayed).map((person) => person.name);
+    const { inCall } = this.controller.call.status;
+    $('relay-note').hidden = !inCall || names.length === 0 || this.#failed;
+    if ($('relay-note').hidden) return;
+    const text = t(names.length > 1 ? 'relayNoteMany' : 'relayNoteOne', names.join(', '));
+    if ($('relay-note-text').textContent !== text) $('relay-note-text').textContent = text;
   }
 
   /** True when there is no party to show, only the reason why. */
@@ -331,7 +351,7 @@ export class Room {
       const member = party.members.find(({ id }) => id === person.id);
       return {
         person,
-        state: t(presenceText[person.presence]),
+        state: this.#stateText(person),
         camera: person.self
           ? call.camera
           : member?.call.camera
@@ -359,6 +379,7 @@ export class Room {
 
     this.#chat.update(party.chat, people);
     this.#drawPerson(people);
+    this.#drawRelayNote(people);
     const alone = people.length === 1;
     const showCodes = mode === 'manual' && party.isHost && (alone || this.#inviting);
     $('invite-manual').hidden = !showCodes;
@@ -413,8 +434,10 @@ export class Room {
       .map(({ id }, index) => {
         const link = this.#links.get(id);
         const state = link
-          ? `${link.rttMs} ms, ${Math.round(link.loss * 100)} % loss`
-          : 'not measured yet';
+          ? `${link.rttMs} ms, ${Math.round(link.loss * 100)} % loss${routeText[link.route ?? 'unknown']}`
+          : party.transport.viaRelays(id)
+            ? 'through the relays, no camera or voice'
+            : 'not measured yet';
         return `friend ${index + 1}: ${state}`;
       });
     return [network, ...party.transport.diagnostics(), ...friends, '', ...log].join('\n');
@@ -477,6 +500,7 @@ export class Room {
     const notes = [
       person.host && t('host'),
       t(presenceText[person.presence]),
+      person.relayed && t('relayedDetail'),
       person.duplicateName && t('sameName'),
     ];
     $('person-name').textContent = person.name;
@@ -710,10 +734,12 @@ export class Room {
       void this.#listDevices();
     };
     $('settings-open').addEventListener('click', open);
-    $('failed-settings').addEventListener('click', () => {
-      $<HTMLDetailsElement>('network-details').open = true;
-      open();
-    });
+    for (const id of ['failed-settings', 'relay-fix']) {
+      $(id).addEventListener('click', () => {
+        $<HTMLDetailsElement>('network-details').open = true;
+        open();
+      });
+    }
     $('settings-close').addEventListener('click', () => dialog.close());
     field('lower-volume').checked = settings.lowerVolume;
     relays.value = settings.relayUrls.join('\n');
@@ -721,6 +747,7 @@ export class Room {
     field('turn-url').value = settings.turn?.url ?? '';
     field('turn-user').value = settings.turn?.username ?? '';
     field('turn-password').value = settings.turn?.credential ?? '';
+    field('share-turn').checked = settings.shareTurn;
 
     field('host-only').addEventListener('change', ({ target }) => {
       controller.party.setControl((target as HTMLInputElement).checked ? 'host' : 'everyone');
@@ -739,6 +766,7 @@ export class Room {
         await saveSettings({
           relayUrls: relays.value.split(/\s+/).filter(Boolean),
           stunUrl: field('stun').value.trim(),
+          shareTurn: field('share-turn').checked,
           turn: turnUrl
             ? {
                 url: turnUrl,

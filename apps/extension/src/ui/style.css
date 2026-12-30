@@ -1425,6 +1425,61 @@ body.rain {
   margin: 0;
   text-align: right;
 }
+/* Someone reached only through the relays: no camera or voice. */
+.op .person .link.relayed .icon {
+  width: 15px;
+  height: 15px;
+  color: var(--linterna);
+}
+.op .link-detail.relayed {
+  width: 210px;
+}
+.op .link-detail p {
+  margin: 2px 0 0;
+}
+.op .relay-note {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--noche);
+  font-size: 13px;
+  line-height: 18px;
+}
+.op .relay-note[hidden] {
+  display: none;
+}
+.op .relay-note .icon {
+  color: var(--linterna);
+}
+.op .relay-note p {
+  margin: 0;
+}
+.op .relay-note button {
+  grid-column: 2;
+  justify-self: start;
+  min-height: 32px;
+  padding: 0;
+  background: none;
+  color: var(--pantalla);
+  text-decoration: underline;
+}
+
+/* With cameras on there is little height left, so the way to fix it sits beside the text. */
+.op .window:has(.people.stage) > .relay-note {
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  padding: 6px 10px;
+  font-size: 12px;
+  line-height: 16px;
+}
+.op .window:has(.people.stage) > .relay-note button {
+  grid-column: 3;
+  max-width: 7em;
+  line-height: 16px;
+}
+
 .op.over .mini > span {
   display: grid;
   justify-items: center;

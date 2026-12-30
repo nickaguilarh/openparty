@@ -67,6 +67,20 @@ describe('invites', () => {
     expect(await decodeInvite(`${code.slice(0, 20)}\n ${code.slice(20)}`)).toEqual(relay);
   });
 
+  it('lends a TURN server in a part that older versions ignore', async () => {
+    const turn = { url: 'turns:turn.example:443?transport=tcp', username: 'u', credential: 'p' };
+    const code = await encodeInvite({ ...relay, turn });
+    expect(await decodeInvite(code)).toEqual({ ...relay, turn });
+    expect(code.startsWith(`${await encodeInvite(relay)}.`)).toBe(true);
+  });
+
+  it('keeps the invite when the TURN server in it cannot be read', async () => {
+    const code = await encodeInvite(relay);
+    expect(await decodeInvite(`${code}.AAAA`)).toEqual(relay);
+    const bad = { url: 'turn:??', username: 'u', credential: 'p' };
+    expect(await decodeInvite(await encodeInvite({ ...relay, turn: bad }))).toEqual(relay);
+  });
+
   it('round-trips a manual code', async () => {
     const offer = {
       kind: 'offer' as const,

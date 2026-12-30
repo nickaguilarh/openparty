@@ -6,6 +6,8 @@ export interface RelayInvite {
   room: string;
   password: string;
   hostId: string;
+  /** The host's TURN server, lent to everyone invited. */
+  turn?: Turn;
 }
 /** Manual codes carry a WebRTC offer or answer and work once. */
 export interface ManualCode {
@@ -21,6 +23,22 @@ const token = z
   .min(16)
   .max(128)
   .regex(/^[\w-]+$/);
+/** Strict, because a browser refuses to connect at all when given a server it cannot read. */
+export const turnSchema = z.object({
+  url: z
+    .string()
+    .max(500)
+    .regex(/^turns?:[\w.\-[\]:]+(\?transport=(udp|tcp))?$/i),
+  username: z.string().min(1).max(200),
+  credential: z.string().min(1).max(200),
+});
+export type Turn = z.infer<typeof turnSchema>;
+const turnFields = z.tuple([
+  turnSchema.shape.url,
+  turnSchema.shape.username,
+  turnSchema.shape.credential,
+]);
+
 const relaySchema = z.tuple([token, token, z.string().min(1).max(128)]);
 const manualSchema = z.tuple([token, token, z.string().min(10).max(20_000)]);
 
@@ -63,12 +81,31 @@ async function inflate(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
   }
 }
 
+const pack = async (fields: string[]): Promise<string> =>
+  toBase64Url(await deflate(JSON.stringify(fields)));
+const unpack = async (body: string): Promise<unknown> =>
+  JSON.parse(await inflate(fromBase64Url(body)));
+
+/** Losing the server is better than refusing the whole invite. */
+async function unpackTurn(body: string): Promise<Turn | undefined> {
+  try {
+    const [url, username, credential] = turnFields.parse(await unpack(body));
+    return { url, username, credential };
+  } catch {
+    return undefined;
+  }
+}
+
 export async function encodeInvite(invite: Invite): Promise<string> {
   const fields =
     invite.kind === 'relay'
       ? [invite.room, invite.password, invite.hostId]
       : [invite.codeId, invite.from, invite.sdp];
-  return `${PREFIX[invite.kind]}.${toBase64Url(await deflate(JSON.stringify(fields)))}`;
+  const code = `${PREFIX[invite.kind]}.${await pack(fields)}`;
+  if (invite.kind !== 'relay' || !invite.turn) return code;
+  // A third part, which versions that do not know it leave alone.
+  const { url, username, credential } = invite.turn;
+  return `${code}.${await pack([url, username, credential])}`;
 }
 
 /** Accepts a bare code or a link with the code after `#`. Returns undefined if invalid. */
@@ -76,14 +113,15 @@ export async function decodeInvite(input: string): Promise<Invite | undefined> {
   const compact = input.replace(/\s+/g, '');
   if (compact.length > MAX_CODE_LENGTH) return undefined;
   const code = compact.slice(compact.lastIndexOf('#') + 1);
-  const [prefix, body] = code.split('.');
+  const [prefix, body, extra] = code.split('.');
   const kind = (Object.keys(PREFIX) as Invite['kind'][]).find((key) => PREFIX[key] === prefix);
   if (!kind || !body) return undefined;
   try {
-    const fields: unknown = JSON.parse(await inflate(fromBase64Url(body)));
+    const fields = await unpack(body);
     if (kind === 'relay') {
       const [room, password, hostId] = relaySchema.parse(fields);
-      return { kind, room, password, hostId };
+      const turn = extra ? await unpackTurn(extra) : undefined;
+      return { kind, room, password, hostId, ...(turn ? { turn } : {}) };
     }
     const [codeId, from, sdp] = manualSchema.parse(fields);
     return { kind, codeId, from, sdp };

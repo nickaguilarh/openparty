@@ -46,8 +46,9 @@ paste yours, and you paste their reply. Each code works once.
 - Up to 8 people, and 4 cameras at once.
 - Reactions float over the video without any sound. They cannot be seen when a site puts only
   the video itself in full screen.
-- Some networks block direct connections. Manual codes do not fix that; a TURN server does, and
-  you can add one under _Settings_.
+- Some networks block direct connections. Playback and chat then go through the public relays,
+  so the party stays in sync, but without camera or voice. A TURN server brings those back: add
+  one under _Settings_, and your invites lend it to your friends. Manual codes use no relays.
 - Picture in Picture keeps your friends above the film, even in full screen. Chrome and other
   browsers with Document Picture-in-Picture include microphone and camera buttons. Safari shows
   your friends and the latest message in its video window, and the buttons stay in the party

@@ -8,6 +8,8 @@ export interface Link {
   loss: number;
   /** Height of the video arriving from them; missing while none does. */
   height?: number;
+  /** Whether a TURN server carries it; missing where the browser does not say. */
+  route?: 'direct' | 'turn';
 }
 
 export type LinkLevel = 'good' | 'fair' | 'poor';
@@ -32,12 +34,24 @@ interface Report {
   state?: string;
   nominated?: boolean;
   selectedCandidatePairId?: string;
+  localCandidateId?: string;
+  remoteCandidateId?: string;
+  candidateType?: string;
   currentRoundTripTime?: number;
   fractionLost?: number;
   packetsLost?: number;
   packetsReceived?: number;
   framesDecoded?: number;
   frameHeight?: number;
+}
+
+/** A server at either end of the pair means the traffic goes through it. */
+function readRoute(all: Report[], pair: Report): Link['route'] {
+  const types = [pair.localCandidateId, pair.remoteCandidateId].map(
+    (id) => all.find((report) => report.id === id)?.candidateType,
+  );
+  if (types.includes('relay')) return 'turn';
+  return types.every(Boolean) ? 'direct' : undefined;
 }
 
 /** `link` is missing until the browser has timed the connection. */
@@ -72,8 +86,14 @@ export function readLink(
     if (totals.frames <= before.frames) height = undefined;
   }
   const seconds = pair?.currentRoundTripTime;
-  if (seconds === undefined) return { totals };
-  const link = { rttMs: Math.round(seconds * 1000), loss, ...(height ? { height } : {}) };
+  if (!pair || seconds === undefined) return { totals };
+  const route = readRoute(all, pair);
+  const link = {
+    rttMs: Math.round(seconds * 1000),
+    loss,
+    ...(height ? { height } : {}),
+    ...(route ? { route } : {}),
+  };
   return { link, totals };
 }
 
