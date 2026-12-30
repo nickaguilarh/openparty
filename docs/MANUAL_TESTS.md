@@ -44,6 +44,12 @@ Use two profiles or two people, each with their own account.
 7. In a browser that has not yet allowed the microphone, press it in the chat: the party window
    must come forward with the question.
 
+## Disney+ (about 5 minutes, two accounts)
+
+1. While the film plays, nobody must show *In an ad*.
+2. Jump forward ten minutes on one side. Both time bars must show the same minute.
+3. On a plan with ads, the other person must wait during an ad and both continue together.
+
 ## Signal quality (about 2 minutes, between two networks)
 
 1. Signal bars must appear on your friend in the party window and under their figure in the chat.

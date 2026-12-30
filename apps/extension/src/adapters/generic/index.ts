@@ -61,7 +61,7 @@ export class GenericAdapter implements PlayerAdapter {
       paused: video.paused,
       positionMs: this.readPositionMs(video),
       rate: video.playbackRate,
-      durationMs: video.duration * 1000,
+      durationMs: this.readDurationMs(video),
       stalled: video.readyState < 3 || video.seeking,
       seeking: video.seeking,
       ended: video.ended,
@@ -110,6 +110,15 @@ export class GenericAdapter implements PlayerAdapter {
     return video.currentTime * 1000;
   }
 
+  protected readDurationMs(video: HTMLVideoElement): number {
+    return video.duration * 1000;
+  }
+
+  /** Lets an adapter rule out a video that is not the film. */
+  protected isUsable(_video: HTMLVideoElement): boolean {
+    return true;
+  }
+
   protected notify(): void {
     this.#callback();
   }
@@ -126,11 +135,12 @@ export class GenericAdapter implements PlayerAdapter {
   }
 
   #findVideo(): void {
-    if (this.video?.isConnected && areaOf(this.video) >= MIN_AREA && this.video.readyState > 0) {
-      return;
+    const current = this.video;
+    if (current?.isConnected && areaOf(current) >= MIN_AREA && current.readyState > 0) {
+      if (this.isUsable(current)) return;
     }
     const best = this.candidates()
-      .filter((video) => areaOf(video) >= MIN_AREA)
+      .filter((video) => areaOf(video) >= MIN_AREA && this.isUsable(video))
       .sort((a, b) => Number(b.readyState > 0) - Number(a.readyState > 0) || areaOf(b) - areaOf(a));
     if (best[0]) this.#attach(best[0]);
     else if (!this.video?.isConnected) this.#attach(undefined);
