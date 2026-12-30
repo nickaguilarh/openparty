@@ -55,7 +55,8 @@ async function retry(launch: Launch) {
   const failed = controller;
   controller = undefined;
   window.removeEventListener('beforeunload', warnBeforeClosing);
-  const invite = failed?.party.isHost ? undefined : failed?.invite;
+  // Someone who came in with an invite can be the host by now.
+  const invite = launch.invite === undefined ? undefined : failed?.invite;
   await failed?.leave();
   await saveLaunch({ ...launch, ...(invite ? { invite } : {}) });
   location.reload();

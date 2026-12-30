@@ -14,7 +14,7 @@ import { RelayChannel } from './relay-channel.ts';
 import { DEFAULT_RELAYS, type NetworkConfig, type PeerId, Transport } from './transport.ts';
 
 const APP_ID = 'openparty-v1';
-/** How long a direct connection gets, alone, before the relays are tried as well. */
+/** How long direct connections get, alone, before the relays are tried as well. */
 const FALLBACK_AFTER_MS = 8000;
 /** How long the relays get before a failed connection is reported. */
 const PROBLEM_AFTER_MS = 8000;
@@ -38,6 +38,8 @@ export class RelayTransport extends Transport {
   readonly #streams = new Map<PeerId, Set<MediaStream>>();
   readonly #fallback: ReturnType<typeof setTimeout>;
   #report: ReturnType<typeof setTimeout> | undefined;
+  /** Someone is here whom we could not reach by any route so far. */
+  #unreached = false;
   #closed = false;
 
   constructor(
@@ -70,15 +72,15 @@ export class RelayTransport extends Transport {
       relayUrls,
       isDirect: (peer) => this.#joined.has(peer),
       onJoin: (peer) => {
+        this.#unreached = false;
         this.emit('debug', 'no direct route to someone, using the relays: no camera or voice');
         this.#appear(peer);
       },
       onLeave: (peer) => this.#disappear(peer),
       onData: (from, data) => this.emit('message', { from, data }),
     });
-    this.#fallback = setTimeout(() => {
-      if (this.#present.size === 0) this.#channel.seek();
-    }, FALLBACK_AFTER_MS);
+    // Even with company, as the one still missing may be the host. Those reached do not answer.
+    this.#fallback = setTimeout(() => this.#channel.seek(), FALLBACK_AFTER_MS);
     this.#action = this.#room.makeAction<string>('party');
     this.#action.onMessage((data, { userId }) => {
       if (this.#joined.has(userId)) this.emit('message', { from: userId, data });
@@ -163,6 +165,10 @@ export class RelayTransport extends Transport {
     return Object.values(getRelaySockets()).some((socket) => socket.readyState === 1);
   }
 
+  override get listening(): boolean {
+    return this.online && !this.#unreached;
+  }
+
   override diagnostics(): string[] {
     const states = ['connecting', 'open', 'closing', 'closed'];
     return [
@@ -188,6 +194,7 @@ export class RelayTransport extends Transport {
 
   /** Tries the relays, and only reports the failure if they do not help either. */
   #fallBack(): void {
+    this.#unreached = true;
     this.#channel.seek();
     clearTimeout(this.#report);
     this.#report = setTimeout(() => {

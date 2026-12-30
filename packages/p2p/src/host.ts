@@ -62,6 +62,16 @@ const STATE_INTERVAL_MS = 5000;
 const HOST_GRACE_MS = 15_000;
 const CUT_OFF_GRACE_MS = 10_000;
 const SWITCH_GRACE_MS = 30_000;
+/**
+ * How long a newcomer waits for a host before starting the party again. A live host answers
+ * sooner: directly within seconds, or through the relays, which are asked after 8, 11 and 14 s.
+ * It also has to fit in one connection attempt (20 s), as each new one starts from nothing.
+ */
+const VACANT_SECONDS = 15;
+/** What must be left of that wait when someone appears, as they may bring the host's roster. */
+const NEWCOMER_SECONDS = 4;
+/** How long someone who restarted a party lets a newcomer show that they are the real host. */
+const ADMIT_DELAY_MS = 2000;
 const MAX_CHAT = 500;
 const NO_CALL: CallStatus = { inCall: false, mic: false, camera: false };
 
@@ -74,6 +84,10 @@ export function positionAt(target: Pick<Target, 'playback' | 'waitingFor' | 'atM
 /**
  * The shared state of a party. One member is the host: it orders playback changes and
  * decides who may make them. Everyone else follows the host's `roster` and `state`.
+ *
+ * When everyone left and people come back with the old invite, whoever waited longest restarts
+ * the party. The term shows it: 0 at first and 1 once someone follows, where a host that was
+ * handed the party has at least 2. A restarted party gives way to a real one.
  */
 export class Party extends Emitter<PartyEvents> {
   readonly selfId: PeerId;
@@ -105,6 +119,12 @@ export class Party extends Emitter<PartyEvents> {
   #cutOff = false;
   #cutOffTimer: ReturnType<typeof setTimeout> | undefined;
   readonly #originalHost: PeerId;
+  /** Seconds in the room without a host. */
+  #vacant = 0;
+  /** People connected to us who speak our version. */
+  #greeted = new Set<PeerId>();
+  /** People who treat us as the host, so they cannot be one too. */
+  #followers = new Set<PeerId>();
   readonly #now: () => number;
 
   constructor(options: PartyOptions) {
@@ -125,6 +145,7 @@ export class Party extends Emitter<PartyEvents> {
       setInterval(() => {
         if (this.isHost) this.#broadcastState();
       }, STATE_INTERVAL_MS),
+      setInterval(() => this.#awaitHost(), 1000),
     ];
   }
 
@@ -231,6 +252,8 @@ export class Party extends Emitter<PartyEvents> {
     this.#members = this.#members.filter((id) => id !== peer);
     const next = { room: randomToken(), password: randomToken() };
     if (rekey) {
+      // Nobody else can be the host of a room that is ours alone.
+      if (this.#isRestart(this.selfId, this.#term)) this.#term = 2;
       for (const id of this.#members) {
         if (id !== this.selfId) this.#send({ type: 'rekey', ...next }, id);
       }
@@ -242,6 +265,7 @@ export class Party extends Emitter<PartyEvents> {
     }, 300);
     this.#broadcastRoster();
     this.#updateWaiting();
+    this.#broadcastState();
   }
 
   /** Continues the same party over a new connection. */
@@ -289,6 +313,9 @@ export class Party extends Emitter<PartyEvents> {
 
   #listen(): void {
     const transport = this.#transport;
+    this.#vacant = 0;
+    this.#greeted.clear();
+    this.#followers.clear();
     transport.setLastWords(encodeMessage({ type: 'bye' }));
     this.#unsubscribe = [
       transport.on('join', (peer) => this.#onJoin(peer)),
@@ -303,6 +330,7 @@ export class Party extends Emitter<PartyEvents> {
   }
 
   #onJoin(peer: PeerId): void {
+    this.#vacant = Math.min(this.#vacant, VACANT_SECONDS - NEWCOMER_SECONDS);
     this.#send({ type: 'hello', version: PROTOCOL_VERSION }, peer);
     this.#send({ type: 'profile', profile: this.#profile }, peer);
     this.#send({ type: 'presence', presence: this.#presence }, peer);
@@ -328,6 +356,8 @@ export class Party extends Emitter<PartyEvents> {
   #onLeave(peer: PeerId): void {
     this.#limits.delete(peer);
     this.#details.delete(peer);
+    this.#greeted.delete(peer);
+    this.#followers.delete(peer);
     if (this.isHost) {
       if (this.#transport.peers.length === 0) this.#markCutOff();
       this.#members = this.#members.filter((id) => id !== peer);
@@ -344,6 +374,28 @@ export class Party extends Emitter<PartyEvents> {
     this.#members = this.#members.filter((id) => this.#isConnected(id));
     this.#broadcastRoster();
     this.#updateWaiting();
+  }
+
+  /** Counts ticks and not time, so that waking up from sleep does not end the wait. */
+  #awaitHost(): void {
+    if (this.hostId !== undefined) return;
+    // Silence only means that nobody is here if we could have heard them.
+    if (!this.#transport.listening || this.#isConnected(this.#originalHost)) this.#vacant = 0;
+    else if (++this.#vacant >= VACANT_SECONDS) this.#restart();
+  }
+
+  /** Everyone had left: the party goes on with us as the host. */
+  #restart(): void {
+    this.#members = [
+      this.selfId,
+      ...this.#transport.peers.filter((peer) => this.#greeted.has(peer)),
+    ];
+    this.#broadcastRoster();
+  }
+
+  /** `true` for a host that nobody handed the party to. */
+  #isRestart(host: PeerId, term: number): boolean {
+    return host !== this.#originalHost && term < 2;
   }
 
   /** The host is gone: the longest-connected member who is still here takes over. */
@@ -414,6 +466,9 @@ export class Party extends Emitter<PartyEvents> {
   /** Messages anyone may send to anyone. */
   #onMemberMessage(from: PeerId, message: Message): void {
     switch (message.type) {
+      case 'hello':
+        if (message.version === PROTOCOL_VERSION) this.#greeted.add(from);
+        return;
       case 'roster':
         if (from !== this.hostId) this.#onRival(from, message);
         return;
@@ -442,7 +497,17 @@ export class Party extends Emitter<PartyEvents> {
   #onHostMessage(from: PeerId, message: Message): void {
     switch (message.type) {
       case 'hello':
-        this.#admit(from, message.version);
+        this.#followers.delete(from);
+        if (this.#members.includes(from) || !this.#isRestart(this.selfId, this.#term)) {
+          this.#admit(from, message.version);
+          return;
+        }
+        // Naming a host in our roster could make them yield to us while we yield to them.
+        setTimeout(() => {
+          if (!this.#left && this.isHost && this.#isConnected(from)) {
+            this.#admit(from, message.version);
+          }
+        }, ADMIT_DELAY_MS);
         return;
       case 'control':
         if (this.#members.includes(from) && this.control === 'everyone') {
@@ -453,6 +518,14 @@ export class Party extends Emitter<PartyEvents> {
         if (this.#members.includes(from) && this.control === 'everyone') this.#skipWaiting();
         return;
       case 'ping':
+        if (this.#members.includes(from)) {
+          this.#followers.add(from);
+          if (this.#term === 0) {
+            this.#term = 1;
+            this.#broadcastRoster();
+            this.#broadcastState();
+          }
+        }
         this.#send({ type: 'pong', sentMs: message.sentMs, hostTimeMs: this.#now() }, from);
         return;
     }
@@ -464,6 +537,8 @@ export class Party extends Emitter<PartyEvents> {
         if (message.version !== PROTOCOL_VERSION) this.emit('ended', 'version');
         return;
       case 'roster':
+        // Our host yielded to another one, whose video comes next.
+        if (message.members[0] !== this.hostId) this.video = undefined;
         this.#followRoster(message);
         return;
       case 'state': {
@@ -511,37 +586,54 @@ export class Party extends Emitter<PartyEvents> {
 
   #followRoster(roster: Extract<Message, { type: 'roster' }>): void {
     if (roster.term < this.#term) return;
+    const before = this.hostId;
+    const newHost = before !== roster.members[0];
     const newTerm = roster.term !== this.#term;
     this.#term = roster.term;
     this.#members = roster.members;
     this.control = roster.control;
-    if (newTerm) {
+    if (newTerm || newHost) {
       this.#target = undefined;
       this.#startClock();
+    }
+    // What a host told us before we followed them was ignored, so ask for it again. Everyone,
+    // because the one we were sent to may have yielded too.
+    if (newHost && before !== undefined) {
+      this.#send({ type: 'hello', version: PROTOCOL_VERSION });
     }
     this.emit('change', undefined);
   }
 
   /** Someone other than our host says they are the host. */
   #onRival(from: PeerId, roster: Extract<Message, { type: 'roster' }>): void {
-    if (roster.members[0] !== from || !roster.members.includes(this.selfId)) return;
+    if (roster.members[0] !== from) return;
     const current = this.hostId;
+    if (!roster.members.includes(this.selfId)) {
+      // They may not have been the host yet when we said hello.
+      const restarted = this.isHost && this.#isRestart(this.selfId, this.#term);
+      if (current === undefined || (restarted && this.#yieldsTo(from, roster))) {
+        this.#send({ type: 'hello', version: PROTOCOL_VERSION }, from);
+      }
+      return;
+    }
     if (this.isHost) {
-      // Yield only if we are the one who was cut off from the rest of the party.
-      const theyHaveMore = roster.members.filter((id) => id !== this.selfId).length > 1;
-      const yields = this.#cutOff && (this.selfId !== this.#originalHost || theyHaveMore);
-      if (!yields) {
+      if (this.#followers.has(from) || !this.#yieldsTo(from, roster)) {
         this.#broadcastRoster();
         return;
       }
+      if (this.#isRestart(this.selfId, this.#term)) this.#handOver(roster);
     } else if (current === undefined) {
       // First contact: wait for the host named in the invite unless they have left.
       if (from !== this.#originalHost && this.#isConnected(this.#originalHost)) return;
+    } else if (from === this.#originalHost && this.#isRestart(current, this.#term)) {
+      // The real host was here all along, or is back.
+      this.video = undefined;
     } else {
       if (this.#isConnected(current)) return;
-      // Only the member who is next in line may take over.
+      // Only the member who is next in line may take over, or a real host after a restarted one.
+      const real = this.#isRestart(current, this.#term) && !this.#isRestart(from, roster.term);
       const next = this.#members.find((id) => id !== current && this.#isConnected(id));
-      if (next !== from) return;
+      if (next !== from && !real) return;
     }
     clearTimeout(this.#hostTimer);
     clearTimeout(this.#cutOffTimer);
@@ -549,6 +641,26 @@ export class Party extends Emitter<PartyEvents> {
     this.#term = 0;
     this.#hostSaidBye = false;
     this.#followRoster(roster);
+  }
+
+  /** Two hosts must never both yield, so each case is decided the same way on both sides. */
+  #yieldsTo(from: PeerId, { term, members }: Extract<Message, { type: 'roster' }>): boolean {
+    const theyRestarted = this.#isRestart(from, term);
+    if (this.#isRestart(this.selfId, this.#term)) {
+      if (!theyRestarted || term > this.#term) return true;
+      return term === this.#term && from < this.selfId;
+    }
+    if (theyRestarted) return false;
+    // Yield only if we are the one who was cut off from the rest of the party.
+    const theyHaveMore = members.filter((id) => id !== this.selfId).length > 1;
+    return this.#cutOff && (this.selfId !== this.#originalHost || theyHaveMore);
+  }
+
+  /** Sends whoever follows us to the host we yield to. The others ignore it. */
+  #handOver(roster: Extract<Message, { type: 'roster' }>): void {
+    const members = [...new Set([...roster.members, ...this.#members])].slice(0, MAX_PEERS);
+    this.#send({ ...roster, members });
+    this.video = undefined;
   }
 
   // Playback

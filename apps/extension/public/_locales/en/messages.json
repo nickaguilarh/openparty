@@ -607,5 +607,19 @@
   },
   "howToFix": {
     "message": "How to fix it"
+  },
+  "shareVideo": {
+    "message": "Share the video on $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusNoTab": {
+    "message": "Choose something to watch"
+  },
+  "statusNoTabText": {
+    "message": "Go to the tab with your video and press the OpenParty button in the toolbar."
   }
 }

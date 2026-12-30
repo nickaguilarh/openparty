@@ -8,7 +8,9 @@ import {
 } from '@openparty/p2p';
 import { MAX_PEERS, type Reaction } from '@openparty/protocol';
 import { type Browser, browser } from 'wxt/browser';
+import { parseWebUrl } from '../adapters/registry.ts';
 import { t } from '../i18n.ts';
+import { onTabOffered } from '../launch.ts';
 import {
   fromSidebarSchema,
   type PartyView,
@@ -99,6 +101,14 @@ export class Room {
   #selected: string | undefined;
   /** The host opened the codes panel for one more friend. */
   #inviting = false;
+  #ready = false;
+  /** Where the popup was last opened: the video of a host who has none yet. */
+  #offered: { tabId: number; url: URL } | undefined;
+  readonly #stopOffers = onTabOffered(({ tabId, tabUrl }) => {
+    const url = parseWebUrl(tabUrl);
+    this.#offered = url && { tabId, url };
+    this.draw();
+  });
 
   constructor(
     private readonly controller: Controller,
@@ -195,6 +205,7 @@ export class Room {
   close(): void {
     clearTimeout(this.#tucking);
     clearInterval(this.#linkTimer);
+    this.#stopOffers();
     this.#tucked = true;
     browser.runtime.onConnect.removeListener(this.#onPageFrame);
     this.#reactions.clear();
@@ -311,7 +322,16 @@ export class Room {
     if (page && people.find((person) => person.self)?.presence === 'no-video') {
       return { text: t('statusNoVideo') };
     }
-    if (people.length === 1) {
+    const alone = people.length === 1;
+    if (this.controller.needsTab) {
+      const action = this.#offered ? 'missing-open' : alone && 'invite-copy';
+      return {
+        text: t('statusNoTab'),
+        detail: t('statusNoTabText'),
+        ...(action ? { action } : {}),
+      };
+    }
+    if (alone) {
       return mode === 'manual'
         ? { text: t('statusManual'), detail: t('statusManualText') }
         : { text: t('statusAlone'), detail: t('inviteText'), action: 'invite-copy' };
@@ -332,7 +352,9 @@ export class Room {
   #draw(): void {
     const { party, call, missingVideo, mode, driftMs } = this.controller;
     const people = this.#people();
-    if (party.ready && people.length > 1) this.#problem = undefined;
+    const entered = party.ready && !this.#ready;
+    this.#ready = party.ready;
+    if (party.ready && (entered || people.length > 1)) this.#problem = undefined;
     const screen = this.#screen(people);
     const failed = this.#failed;
     // Changing only what is different keeps screen readers from repeating it.
@@ -342,6 +364,9 @@ export class Room {
       $(id).hidden = screen.action !== id;
     }
     if (missingVideo) $('missing-open').textContent = t('openVideo', missingVideo.url.hostname);
+    else if (this.#offered) {
+      $('missing-open').textContent = t('shareVideo', this.#offered.url.hostname);
+    }
     // Read by the automated tests and useful when reporting a problem.
     document.body.dataset.drift = String(driftMs);
     document.body.dataset.ready = String(party.ready);
@@ -595,12 +620,17 @@ export class Room {
   // Video and people
 
   #openShared(): void {
-    const missing = this.controller.missingVideo;
-    if (!missing) return;
+    const { controller } = this;
+    const offered = controller.needsTab ? this.#offered : undefined;
+    const url = offered?.url ?? controller.missingVideo?.url;
+    if (!url) return;
     // Called directly from the click, as browsers require.
-    void VideoTab.requestAccess(missing.url).then((allowed) => {
-      if (allowed) return this.controller.openSharedVideo();
-      this.showNotice(t('accessDenied', missing.url.hostname));
+    void VideoTab.requestAccess(url).then(async (allowed) => {
+      if (!allowed) return this.showNotice(t('accessDenied', url.hostname));
+      if (!offered) return controller.openSharedVideo();
+      this.#offered = undefined;
+      await controller.tab.attach(offered.tabId);
+      this.draw();
     });
   }
 

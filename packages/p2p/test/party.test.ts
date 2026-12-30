@@ -34,6 +34,7 @@ class Network {
 
 class FakeTransport extends Transport {
   links = new Set<PeerId>();
+  hears = true;
   sent: string[] = [];
   constructor(
     readonly selfId: PeerId,
@@ -43,6 +44,9 @@ class FakeTransport extends Transport {
   }
   get peers() {
     return [...this.links];
+  }
+  override get listening() {
+    return this.hears;
   }
   fire(event: 'join' | 'leave', peer: PeerId) {
     this.emit(event, peer);
@@ -258,6 +262,299 @@ describe('host leaving', () => {
     expect(a.hostId).toBe('b');
     expect(c.hostId).toBe('b');
     expect(b.members.map((m) => m.id).sort()).toEqual(['a', 'b', 'c']);
+  });
+});
+
+/** Returns with the old invite, whose host 'z' is a past identity of someone. */
+const returning = (id: PeerId) => party(id, 'z');
+const hostsOf = (...parties: Party[]) => parties.map((each) => each.hostId);
+
+describe('coming back after everyone left', () => {
+  it('makes someone alone the host, who can then share and be joined', async () => {
+    const b = returning('b');
+    await settle(14_000);
+    expect(b.ready).toBe(false);
+    await settle(2000);
+    expect(b.isHost).toBe(true);
+    b.setVideo({ url: 'https://example.org/v', title: 'Film' });
+    b.setPlayback(playing(60_000));
+    const c = returning('c');
+    network.connect('b', 'c');
+    await settle(3000);
+    expect(hostsOf(b, c)).toEqual(['b', 'b']);
+    expect(c.video?.title).toBe('Film');
+    c.setPlayback(playing(70_000));
+    await settle(100);
+    expect(b.target?.playback.positionMs).toBe(70_000);
+  });
+
+  it('does not take silence for an empty party without a way to hear', async () => {
+    const b = returning('b');
+    network.get('b').hears = false;
+    await settle(120_000);
+    expect(b.ready).toBe(false);
+    network.get('b').hears = true;
+    await settle(10_000);
+    expect(b.ready).toBe(false);
+    await settle(6000);
+    expect(b.isHost).toBe(true);
+  });
+
+  it('starts the wait again with each new connection', async () => {
+    const b = returning('b');
+    await settle(12_000);
+    network.nodes.delete('b');
+    await b.reconnect(() => network.add('b'));
+    await settle(12_000);
+    expect(b.ready).toBe(false);
+    await settle(4000);
+    expect(b.isHost).toBe(true);
+  });
+
+  it('follows whoever waited longest', async () => {
+    const c = returning('c');
+    await settle(5000);
+    const b = returning('b');
+    network.connect('b', 'c');
+    await settle(12_000);
+    expect(hostsOf(b, c)).toEqual(['c', 'c']);
+    expect(b.members).toHaveLength(2);
+  });
+
+  it('settles on the lower ID when two decide at the same moment', async () => {
+    const [b, c] = [returning('b'), returning('c')];
+    network.connect('b', 'c');
+    await settle(17_000);
+    expect(hostsOf(b, c)).toEqual(['b', 'b']);
+  });
+
+  it('settles on one host when two were alone and meet later', async () => {
+    const [b, c] = [returning('b'), returning('c')];
+    await settle(20_000);
+    expect(hostsOf(b, c)).toEqual(['b', 'c']);
+    network.connect('b', 'c');
+    await settle(4000);
+    expect(hostsOf(b, c)).toEqual(['b', 'b']);
+    expect(b.members).toHaveLength(2);
+  });
+
+  it('prefers a party with people over a lower ID alone', async () => {
+    const [c, d] = [returning('c'), returning('d')];
+    network.connect('c', 'd');
+    await settle(17_000);
+    c.setPlayback(playing(60_000));
+    const b = returning('b');
+    await settle(17_000);
+    expect(b.isHost).toBe(true);
+    network.connect('b', 'c');
+    network.connect('b', 'd');
+    await settle(4000);
+    expect(hostsOf(b, c, d)).toEqual(['c', 'c', 'c']);
+    if (!b.target) throw new Error('no target');
+    expect(positionAt(b.target, Date.now())).toBeCloseTo(81_000, -2);
+  });
+
+  it.each([
+    ['b', 'c', 'd'],
+    ['d', 'c', 'b'],
+    ['c', 'b', 'd'],
+    ['b', 'd', 'c'],
+  ])('settles with three when %s and %s connect last', async (x, y, middle) => {
+    const three = [x, y, middle].map(returning);
+    network.connect(x, middle);
+    await settle(3000);
+    network.connect(y, middle);
+    await settle(20_000);
+    network.connect(x, y);
+    await settle(8000);
+    const [host] = hostsOf(...three);
+    expect(hostsOf(...three)).toEqual([host, host, host]);
+    expect(three.filter((each) => each.isHost)).toHaveLength(1);
+    for (const each of three) expect(each.members).toHaveLength(3);
+  });
+
+  it('merges two restarted parties, with their guests', async () => {
+    const [b, c, d, e] = ['b', 'c', 'd', 'e'].map(returning) as [Party, Party, Party, Party];
+    network.connect('b', 'c');
+    network.connect('d', 'e');
+    await settle(20_000);
+    expect(hostsOf(b, c, d, e)).toEqual(['b', 'b', 'd', 'd']);
+    for (const [x, y] of ['ce', 'cd', 'be', 'bd']) network.connect(x as string, y as string);
+    await settle(8000);
+    expect(hostsOf(b, c, d, e)).toEqual(['b', 'b', 'b', 'b']);
+    for (const each of [b, c, d, e]) expect(each.members).toHaveLength(4);
+  });
+
+  it('yields to the real host after a slow connection, and brings the guests', async () => {
+    const z = party('z');
+    z.setVideo({ url: 'https://example.org/real', title: 'Real' });
+    z.setPlayback(playing(0));
+    const [b, c] = [returning('b'), returning('c')];
+    network.connect('b', 'c');
+    await settle(20_000);
+    expect(hostsOf(b, c)).toEqual(['b', 'b']);
+    b.setVideo({ url: 'https://example.org/other', title: 'Other' });
+    for (let i = 0; i < 5; i++) b.setPlayback(playing(i));
+    await settle();
+    network.connect('z', 'b');
+    await settle();
+    network.connect('z', 'c');
+    await settle();
+    expect(hostsOf(z, b, c)).toEqual(['z', 'z', 'z']);
+    for (const guest of [b, c]) {
+      expect(guest.video?.title).toBe('Real');
+      expect(guest.target?.playback).toEqual(playing(0));
+    }
+  });
+
+  it('brings a guest who already knew the real host, and all they missed', async () => {
+    const z = party('z');
+    z.setVideo({ url: 'https://example.org/real', title: 'Real' });
+    const [b, c] = [returning('b'), returning('c')];
+    network.connect('b', 'c');
+    await settle(20_000);
+    network.connect('z', 'c');
+    await settle();
+    expect(c.hostId).toBe('z');
+    network.connect('z', 'b');
+    await settle(3000);
+    expect(hostsOf(z, b, c)).toEqual(['z', 'z', 'z']);
+    expect(b.video?.title).toBe('Real');
+    expect(z.members).toHaveLength(3);
+  });
+
+  it('gives the party back to a host who lost the connection', async () => {
+    const z = party('z');
+    const y = returning('y');
+    network.connect('z', 'y');
+    await settle();
+    void y.leave();
+    await settle();
+    const [b, c] = [returning('b'), returning('c')];
+    network.connect('b', 'c');
+    await settle(60_000);
+    network.connect('z', 'b');
+    network.connect('z', 'c');
+    await settle(4000);
+    expect(hostsOf(z, b, c)).toEqual(['z', 'z', 'z']);
+  });
+
+  it('yields to a guest who had stayed as the host', async () => {
+    const z = party('z');
+    const y = returning('y');
+    network.connect('z', 'y');
+    await settle();
+    void z.leave();
+    await settle(20_000);
+    expect(y.isHost).toBe(true);
+    const b = returning('b');
+    await settle(20_000);
+    expect(b.isHost).toBe(true);
+    network.connect('y', 'b');
+    await settle(4000);
+    expect(hostsOf(y, b)).toEqual(['y', 'y']);
+  });
+
+  it('follows a real host when the one it was handed to is out of reach', async () => {
+    const [b, c] = [returning('b'), returning('c')];
+    network.connect('b', 'c');
+    await settle(20_000);
+    party('y');
+    network.connect('y', 'c');
+    await settle();
+    expect(c.hostId).toBe('b');
+    forge('c', 'b', { type: 'roster', term: 1, members: ['a', 'b', 'c'], control: 'everyone' });
+    forge('c', 'y', { type: 'roster', term: 2, members: ['y', 'c'], control: 'everyone' });
+    await settle();
+    expect(hostsOf(b, c)).toEqual(['b', 'y']);
+  });
+
+  it('lets in someone who arrived before the last guest became the host', async () => {
+    const z = party('z');
+    const y = returning('y');
+    network.connect('z', 'y');
+    await settle();
+    network.cut('z', 'y');
+    await settle(5000);
+    const b = returning('b');
+    network.connect('y', 'b');
+    await settle(12_000);
+    expect(z.isHost).toBe(true);
+    expect(hostsOf(y, b)).toEqual(['y', 'y']);
+  });
+
+  it('never names someone in its roster before they could show they are the host', async () => {
+    // Version 0.2.1 yields to any roster that names it once it was cut off.
+    const b = returning('b');
+    await settle(16_000);
+    network.add('old');
+    network.connect('b', 'old');
+    forge('b', 'old', { type: 'hello', version: 1 });
+    await settle(1000);
+    forge('b', 'old', { type: 'roster', term: 2, members: ['old', 'b'], control: 'everyone' });
+    await settle(5000);
+    expect(b.hostId).toBe('old');
+    const asHost = network.get('b').sent.filter((data) => data.includes('"members":["b"'));
+    expect(asHost).toHaveLength(1);
+    expect(asHost.join()).not.toContain('old');
+  });
+
+  it('counts version 0.2.1 as a guest', async () => {
+    returning('b');
+    network.add('old');
+    network.connect('b', 'old');
+    forge('b', 'old', { type: 'hello', version: 1 });
+    await settle(16_000);
+    forge('b', 'old', { type: 'ping', sentMs: Date.now() });
+    await settle(100);
+    const [roster] = network
+      .get('b')
+      .sent.filter((data) => data.includes('"roster"'))
+      .slice(-1);
+    expect(JSON.parse(roster ?? '')).toMatchObject({ term: 1, members: ['b', 'old'] });
+  });
+
+  it('leaves a guest in charge when the restarted host leaves too', async () => {
+    const [b, c, d] = ['b', 'c', 'd'].map(returning) as [Party, Party, Party];
+    network.connect('b', 'c');
+    network.connect('b', 'd');
+    network.connect('c', 'd');
+    await settle(20_000);
+    b.setPlayback(playing(0));
+    await settle(1000);
+    void b.leave();
+    await settle(1000);
+    expect(hostsOf(c, d)).toEqual([c.hostId, c.hostId]);
+    expect([c, d].filter((each) => each.isHost)).toHaveLength(1);
+    expect(d.target?.playback.paused).toBe(false);
+  });
+
+  it('is not taken over by one of its guests', async () => {
+    const [b, c] = [returning('b'), returning('c')];
+    network.connect('b', 'c');
+    await settle(20_000);
+    forge('b', 'c', { type: 'roster', term: 99, members: ['c', 'b'], control: 'host' });
+    await settle();
+    expect(hostsOf(b, c)).toEqual(['b', 'b']);
+  });
+
+  it('is the only host of a new private room', async () => {
+    const [b, c] = ['b', 'c', 'd'].map(returning) as [Party, Party];
+    network.connect('b', 'c');
+    network.connect('b', 'd');
+    network.connect('c', 'd');
+    await settle(20_000);
+    b.setPlayback(playing(0));
+    b.remove('d', true);
+    await settle();
+    expect(c.target?.playback).toEqual(playing(0));
+    // The new invite names b, so a newcomer knows them as the original host.
+    const a = party('a', 'b');
+    await settle(20_000);
+    expect(a.isHost).toBe(true);
+    network.connect('a', 'b');
+    await settle(4000);
+    expect(hostsOf(a, b, c)).toEqual(['b', 'b', 'b']);
   });
 });
 

@@ -32,6 +32,45 @@ test('a guest takes over when the host disappears', async ({ web, person }) => {
   await expectInSync(ben, cat, false, 200);
 });
 
+test('the first one back hosts when everyone had left', async ({ web, person }) => {
+  test.setTimeout(120_000);
+  const [ana, ben] = await Promise.all([person('Ana'), person('Ben')]);
+  await ana.openVideo(`${web.url}/watch`);
+  await ana.host();
+  const invite = await ana.invite();
+  await ben.join(invite);
+  await expect(ana.party.locator('#people li:not(.empty)')).toHaveCount(2);
+  for (const { party } of [ana, ben]) {
+    const closed = party.waitForEvent('close');
+    await party.getByRole('button', { name: 'Leave' }).click();
+    await closed;
+  }
+
+  await ben.join(invite);
+  await expect(ben.party.locator('body')).toHaveAttribute('data-host', 'true', { timeout: 30_000 });
+  await expect(ben.party.locator('#status')).toHaveText('Choose something to watch');
+  expect(await ben.invite()).toBe(invite);
+
+  // The popup tells the open window which tab to share.
+  await ben.openVideo(`${web.url}/watch`);
+  await ben.party.evaluate(async () => {
+    const { id } = await chrome.windows.getCurrent();
+    const { party } = await chrome.storage.session.get('party');
+    await chrome.storage.session.set({ party: { ...(party as object), windowId: id } });
+  });
+  await ben.openPopup();
+  await ben.party.getByRole('button', { name: 'Share the video on localhost' }).click();
+  await ben.control(300);
+
+  await ana.join(invite);
+  await expect(ana.party.locator('#people li:not(.empty)')).toHaveCount(2);
+  await expect(ana.party.locator('body')).toHaveAttribute('data-host', 'false');
+  await ana.openSharedVideo();
+  await expectInSync(ana, ben, true, 300);
+  await ana.control('play');
+  await expectInSync(ana, ben, false, 300);
+});
+
 test('host-only control and removing someone', async ({ web, person }) => {
   const [ana, ben, cat] = await Promise.all([person('Ana'), person('Ben'), person('Cat')]);
   await ana.openVideo(`${web.url}/watch`);

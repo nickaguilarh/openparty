@@ -47,6 +47,7 @@ export class Controller {
   /** The servers the current connection was made with. */
   network = '';
   #people = 1;
+  #ready = false;
   readonly retries = new Retries({
     // Someone alone has nobody to hear from, so a reachable relay is the most to expect.
     connected: () => {
@@ -160,6 +161,11 @@ export class Controller {
     return url && { url, title: video.title };
   }
 
+  /** A host who came in with an invite, or closed the tab, has no video to share. */
+  get needsTab(): boolean {
+    return this.party.isHost && this.tab.tabId === undefined;
+  }
+
   async openSharedVideo(): Promise<void> {
     const missing = this.missingVideo;
     if (missing) await this.tab.open(missing.url);
@@ -185,6 +191,7 @@ export class Controller {
   #start(transport: Transport, profile: Profile, hostId?: string): void {
     this.#watch(transport);
     this.party = new Party({ transport, profile, ...(hostId ? { hostId } : {}) });
+    this.#ready = this.party.ready;
     this.call = new Call(this.party);
     this.call.on('change', this.events.onChange);
     this.party.on('chat', this.events.onChange);
@@ -199,8 +206,12 @@ export class Controller {
         this.#people = people;
         this.#note(`people in the party: ${people}`);
       }
-      // A guest is in once the host has let them in; the host hears when a friend arrives.
-      if (this.party.ready && this.party.members.length > 1) this.retries.succeed();
+      const entered = this.party.ready && !this.#ready;
+      this.#ready = this.party.ready;
+      if (entered && this.party.isHost) this.#note('no host here, so we are the host now');
+      // A guest is in once the host has let them in or nobody was here; the host hears when a
+      // friend arrives.
+      if (this.party.ready && (entered || people > 1)) this.retries.succeed();
       void this.#followVideo();
       this.#pushTarget();
       this.events.onChange();
