@@ -38,6 +38,16 @@ export function nextQuality(step: number, loss: number, goodChecks: number): num
   return step;
 }
 
+/** A large call gets 360p, so capturing more would only cost processor time. */
+const captureSize = (viewers: number) => {
+  const height = viewers <= HD_VIEWERS ? 720 : 360;
+  return {
+    width: { ideal: (height * 16) / 9 },
+    height: { ideal: height },
+    frameRate: { ideal: 24, max: 30 },
+  };
+};
+
 /** The best step allowed for this many people and a camera of this many lines. */
 const bestStep = (viewers: number, lines: number): number =>
   viewers <= HD_VIEWERS && lines > 360 ? 0 : 1;
@@ -71,6 +81,7 @@ export class Call extends Emitter<CallEvents> {
   #inCall = false;
   #muted = false;
   #busy = false;
+  #captureHeight = 0;
   #shared = new Map<PeerId, Set<MediaStream>>();
   #quality = new Map<PeerId, { step: number; good: number }>();
   #transport: Transport;
@@ -139,13 +150,10 @@ export class Call extends Emitter<CallEvents> {
     }
     if (this.camera) return;
     await this.#exclusive(async () => {
+      const size = captureSize(this.#others());
+      this.#captureHeight = size.height.ideal;
       const camera = await this.#request({
-        video: {
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
-          frameRate: { ideal: 24, max: 30 },
-          ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
-        },
+        video: { ...size, ...(deviceId ? { deviceId: { exact: deviceId } } : {}) },
       });
       // The person may have left the call while the browser was asking for permission.
       if (!this.#inCall) {
@@ -185,6 +193,27 @@ export class Call extends Emitter<CallEvents> {
     for (const off of this.#unsubscribe) off();
     this.clearHandlers();
     this.remote.clear();
+  }
+
+  /** How many others are in the call with us. */
+  #others(): number {
+    const { members, selfId } = this.party;
+    return members.filter((each) => each.id !== selfId && each.connected && each.call.inCall)
+      .length;
+  }
+
+  /** Changes what the camera captures when the call grows or shrinks. */
+  async #resize(): Promise<void> {
+    const track = this.camera?.getVideoTracks()[0];
+    const size = captureSize(this.#others());
+    if (!track || size.height.ideal === this.#captureHeight) return;
+    this.#captureHeight = size.height.ideal;
+    try {
+      await track.applyConstraints(size);
+    } catch {
+      // The camera keeps its size, and what we send is still scaled to fit.
+    }
+    await this.#adapt(false);
   }
 
   #openMicrophone(deviceId?: string): Promise<MediaStream> {
@@ -276,6 +305,7 @@ export class Call extends Emitter<CallEvents> {
     }
     // A new viewer must not get the full camera until the next check.
     void this.#adapt(false);
+    void this.#resize();
   }
 
   #unshare(stream: MediaStream): void {

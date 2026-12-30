@@ -56,7 +56,7 @@ paste yours, and you paste their reply. Each code works once.
   your friends and the latest message in its video window, and the buttons stay in the party
   window. Elsewhere the button does not appear.
 - Video calls send your camera to each person separately, which uses a lot of upload bandwidth.
-  With up to three people in the call it goes at 720p, up to 1.5 Mbps each; with more, at 360p.
+  With up to three people in the call the camera runs at 720p, up to 1.5 Mbps each; with more, at 360p.
 - Custom players that are not standard web videos may not work.
 
 ## Privacy and security

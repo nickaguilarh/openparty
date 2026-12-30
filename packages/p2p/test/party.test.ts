@@ -369,6 +369,52 @@ describe('calls', () => {
     callB.close();
   });
 
+  it('captures 720p only while the call is small', async () => {
+    const asked: unknown[] = [];
+    const track = {
+      stop: () => {},
+      getSettings: () => ({}),
+      applyConstraints: async (size: MediaTrackConstraints) => {
+        asked.push(size.height);
+      },
+    };
+    const stream = {
+      getTracks: () => [track],
+      getAudioTracks: () => [track],
+      getVideoTracks: () => [track],
+    };
+    const getUserMedia = async ({ video }: MediaStreamConstraints) => {
+      if (video) asked.push((video as MediaTrackConstraints).height);
+      return stream;
+    };
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
+    const a = party('a');
+    const status = { inCall: true, mic: true, camera: false };
+    const guests = [];
+    for (const id of ['b', 'c']) {
+      const guest = party(id, 'a');
+      network.connect('a', id);
+      await settle();
+      guest.setCall(status);
+      guests.push(guest);
+    }
+    const call = new Call(a);
+    await call.join();
+    await call.setCamera(true);
+    await settle();
+    expect(asked).toEqual([{ ideal: 720 }]);
+    const third = party('d', 'a');
+    network.connect('a', 'd');
+    await settle();
+    third.setCall(status);
+    await settle();
+    expect(asked).toEqual([{ ideal: 720 }, { ideal: 360 }]);
+    third.setCall({ ...status, inCall: false });
+    await settle();
+    expect(asked).toEqual([{ ideal: 720 }, { ideal: 360 }, { ideal: 720 }]);
+    call.close();
+  });
+
   it('lets more than four people show a camera', async () => {
     const tracks = stubDevices();
     const a = party('a');
