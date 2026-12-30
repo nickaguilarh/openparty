@@ -2,17 +2,18 @@ import { decodeInvite } from '@openparty/protocol';
 import { browser } from 'wxt/browser';
 import { parseWebUrl, siteFor } from '../../src/adapters/registry.ts';
 import { t, translatePage } from '../../src/i18n.ts';
-import { focusParty, type Launch, openParty } from '../../src/launch.ts';
+import { focusParty, type Launch, offerTab, openParty } from '../../src/launch.ts';
 import { $ } from '../../src/ui/dom.ts';
 
 async function main() {
+  const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+  const url = parseWebUrl(tab?.url);
   if (await focusParty()) {
+    if (url && tab?.id !== undefined) await offerTab({ tabId: tab.id, tabUrl: url.href });
     window.close();
     return;
   }
   translatePage();
-  const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
-  const url = parseWebUrl(tab?.url);
   const start = $<HTMLButtonElement>('start');
   const join = $<HTMLButtonElement>('join');
   const launch = async (details: Launch) => {

@@ -604,5 +604,19 @@
   },
   "howToFix": {
     "message": "Cómo arreglarlo"
+  },
+  "shareVideo": {
+    "message": "Compartir el video de $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusNoTab": {
+    "message": "Elige qué ver"
+  },
+  "statusNoTabText": {
+    "message": "Ve a la pestaña con tu video y presiona el botón de OpenParty en la barra del navegador."
   }
 }

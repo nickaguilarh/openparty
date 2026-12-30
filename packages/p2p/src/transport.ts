@@ -28,6 +28,10 @@ export abstract class Transport extends Emitter<TransportEvents> {
   viaRelays(_peer: PeerId): boolean {
     return false;
   }
+  /** `true` when anyone in the room would have found us by now or soon will. */
+  get listening(): boolean {
+    return false;
+  }
   /** What the others should hear if this window closes. */
   setLastWords(_data: string): void {}
   /** Sends the last words at once, where closing would be too late to do it. */
